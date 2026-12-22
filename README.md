@@ -26,9 +26,7 @@ Script sẽ:
    - **giả lập** AI, Google Drive, GitHub/Vercel và Facebook/TikTok;
    - khoá bảo mật ngẫu nhiên.
 4. Tạo bảng trong database, build rồi chạy ở `http://localhost:3000`.
-5. Tự mở trang tạo tài khoản chủ khi server đã chạy.
-
-Lần đầu: tạo passkey (Windows Hello hoặc mã PIN), rồi quét mã 2FA bằng app Authenticator trên điện thoại.
+5. Tự mở trang đăng nhập khi server đã chạy. Bấm **Vào thẳng**, không cần mật khẩu (chỉ có ở localhost).
 
 Tuỳ chọn:
 - `-Reset` xoá dữ liệu thử để làm lại từ đầu.
@@ -92,10 +90,8 @@ cp .env.example .env.local
 Đây là các khoá AILAB tự dùng, không lấy từ dịch vụ nào. Chạy từng lệnh, dán kết quả vào `.env.local`:
 
 ```bash
-openssl rand -base64 32   # → SESSION_SECRET
 openssl rand -base64 32   # → ENCRYPTION_KEY
-openssl rand -hex 24      # → BOOTSTRAP_TOKEN
-openssl rand -hex 16      # → TELEGRAM_WEBHOOK_SECRET
+openssl rand -hex 24      # → CRON_SECRET
 ```
 
 Windows không có OpenSSL thì dùng Node:
@@ -108,8 +104,6 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 ```env
 APP_URL=http://localhost:3000
-WEBAUTHN_RP_ID=localhost
-WEBAUTHN_RP_NAME=AILAB
 APP_TIMEZONE=Asia/Tokyo        # múi giờ tính "hôm nay"/"tháng này" cho ngân sách
 OWNER_EMAIL=email-cua-ban@gmail.com
 ```
@@ -161,12 +155,9 @@ Tài liệu dự án chọn **Postgres (Neon)**. Mục 4B dành cho trường h�
 1. Vào Vercel Dashboard → project AILAB → **Storage → Create Database → Neon (Postgres)**.
 2. Chọn gói **Free**, region gần nhất (ví dụ Singapore), đặt tên `ailab`.
 3. Bấm **Connect** vào project. Vercel tự thêm `DATABASE_URL` và các biến liên quan.
-4. Kéo biến về máy:
+4. Mở biến `DATABASE_URL_UNPOOLED` trong **Settings → Environment Variables** (hoặc trên Neon), copy giá trị để chạy migration bên dưới.
 
-   ```bash
-   vercel link          # chạy một lần trong thư mục code
-   vercel env pull .env.local
-   ```
+   > Đừng chạy `vercel env pull .env.local`: lệnh này ghi đè cấu hình chạy thử trên máy.
 
 **Cách 2 – tạo trực tiếp trên Neon:**
 
@@ -184,12 +175,18 @@ Tài liệu dự án chọn **Postgres (Neon)**. Mục 4B dành cho trường h�
    npx neonctl connection-string              # → DATABASE_URL_UNPOOLED
    ```
 
-**Tạo bảng và nạp dữ liệu mặc định (giá model, giới hạn chi phí):**
+**Tạo bảng, dữ liệu mặc định và tài khoản chủ** (PowerShell, chạy một lần):
 
-```bash
+```powershell
 npm install
+$env:DATABASE_URL_UNPOOLED = "postgresql://..."      # chuỗi trực tiếp từ Neon
+$env:OWNER_EMAIL = "email-cua-ban@gmail.com"
+$env:OWNER_PASSWORD = "mật khẩu ít nhất 12 ký tự"
 npm run db:migrate
+Remove-Item Env:DATABASE_URL_UNPOOLED, Env:OWNER_EMAIL, Env:OWNER_PASSWORD
 ```
+
+Phải thấy dòng `✔ Đã tạo tài khoản chủ: <email của bạn>`. Chạy lại lệnh này không đổi mật khẩu đang có.
 
 **Kiểm tra kết nối:**
 
@@ -387,18 +384,18 @@ Hoặc cài qua Vercel: Dashboard → **Integrations / Marketplace → Upstash �
 
 ## 10. Đưa biến lên Vercel
 
-Trên Vercel, đổi hai biến theo tên miền thật:
+Trên Vercel, đổi `APP_URL` theo tên miền thật:
 
 ```env
 APP_URL=https://<ten-du-an>.vercel.app
-WEBAUTHN_RP_ID=<ten-du-an>.vercel.app
 ```
+
+Không đặt `OWNER_PASSWORD` trên Vercel: app không cần, chỉ `db:migrate` dùng.
 
 Thêm từng biến (CLI hỏi giá trị, dán vào):
 
 ```bash
 vercel env add ANTHROPIC_API_KEY production
-vercel env add SESSION_SECRET production
 vercel env add ENCRYPTION_KEY production
 # ... lặp lại cho các biến còn lại trong bảng mục 12
 ```
@@ -417,7 +414,7 @@ Deploy lại để biến mới có hiệu lực:
 vercel --prod
 ```
 
-> **Không đổi tên miền sau khi đã đăng ký passkey.** Passkey gắn với `WEBAUTHN_RP_ID`; đổi tên miền thì mọi người phải đăng ký lại passkey.
+> **Đổi tên miền** thì sửa `APP_URL` rồi deploy lại, nếu không mọi thao tác ghi (kể cả đăng nhập) sẽ báo "Origin không hợp lệ".
 
 ---
 
@@ -431,12 +428,16 @@ npm run dev
 
 > **Chạy thử trên máy không cần Neon:** đặt `DATABASE_URL=pglite:./.data/dev` trong `.env.local`. App dùng Postgres nhúng (PGlite), lưu dữ liệu trong thư mục `.data/`. Chỉ dùng để thử, không dùng cho Vercel.
 
-1. Mở `http://localhost:3000/setup?token=<BOOTSTRAP_TOKEN>`.
-2. Đăng ký passkey cho tài khoản chủ (`OWNER_EMAIL`), quét mã QR 2FA bằng Google Authenticator hoặc 1Password.
-3. **Lưu 10 mã khôi phục** ở nơi an toàn.
-4. Đăng ký thêm một passkey thứ hai (điện thoại hoặc khoá USB) để phòng mất thiết bị.
-5. Xoá `BOOTSTRAP_TOKEN` khỏi `.env.local` và khỏi Vercel, rồi deploy lại.
+1. Tài khoản chủ được `db:migrate` tạo sẵn từ `OWNER_EMAIL` và `OWNER_PASSWORD` (mục 4A).
+2. Mở `/login`, đăng nhập bằng email và mật khẩu đó.
+3. Lần đầu, quét mã QR 2FA bằng Google Authenticator hoặc 1Password. Chủ workspace bắt buộc có 2FA.
+4. **Lưu 10 mã khôi phục** ở nơi an toàn.
+5. Xoá `OWNER_PASSWORD` khỏi `.env.local` nếu có đặt ở đó.
 6. Vào **Cài đặt chung** để đặt giới hạn chi phí, kết nối Google Drive và kiểm tra Telegram.
+
+**Quên mật khẩu:**
+- Chủ: ở trang đăng nhập bấm **Quên mật khẩu? Dùng mã khôi phục**, nhập 2FA, rồi đổi ở **Cài đặt → Bảo mật**. Mất cả mã khôi phục thì chạy lại lệnh ở mục 4A kèm `$env:OWNER_PASSWORD_RESET = "1"` (nhớ xoá biến này sau đó). 2FA vẫn giữ nguyên.
+- Thành viên: chủ vào **Cài đặt → Thành viên → Cấp mật khẩu**.
 
 ---
 
@@ -446,11 +447,9 @@ npm run dev
 | --- | --- | --- |
 | `APP_URL` | 1 | Tự đặt (localhost hoặc tên miền Vercel) |
 | `APP_TIMEZONE` | 1 | Tự đặt, mặc định `Asia/Tokyo` |
-| `WEBAUTHN_RP_ID`, `WEBAUTHN_RP_NAME` | 1 | Tự đặt |
-| `SESSION_SECRET` | 1 | `openssl rand -base64 32` |
 | `ENCRYPTION_KEY` | 1 | `openssl rand -base64 32` |
 | `OWNER_EMAIL` | 1 | Email của bạn |
-| `BOOTSTRAP_TOKEN` | 1 (xoá sau khi setup) | `openssl rand -hex 24` |
+| `OWNER_PASSWORD` | 1 (chỉ khi chạy `db:migrate`) | Tự đặt, ít nhất 12 ký tự |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | 1 | Neon (mục 4A) |
 | `MONGODB_URI`, `MONGODB_DB` | 1 (chỉ khi chọn MongoDB) | MongoDB Atlas (mục 4B) |
 | `ANTHROPIC_API_KEY` | 1 | Claude Console (mục 3) |
@@ -609,7 +608,8 @@ Gói Claude là của riêng bạn, nên ở chế độ máy tại nhà:
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 | --- | --- | --- |
-| Passkey báo lỗi tên miền | `WEBAUTHN_RP_ID` không khớp tên miền đang mở | Trên máy dùng `localhost`, trên Vercel dùng đúng `<ten-du-an>.vercel.app` |
+| Đăng nhập báo "Origin không hợp lệ" | `APP_URL` không khớp địa chỉ đang mở | Sửa `APP_URL` rồi deploy lại |
+| Đúng mật khẩu vẫn báo sai | Chưa tạo tài khoản chủ trên đúng database | Chạy lại `db:migrate` (mục 4A), xem email được in ra |
 | Claude trả lỗi 401 | Key sai hoặc đã bị xoá | Tạo key mới trong Console |
 | Claude trả lỗi 400 về credit | Hết credit | Nạp thêm trong Console → Billing |
 | Mất kết nối Drive sau 7 ngày | OAuth app còn ở chế độ Testing | Publish app (mục 7, bước 5) |
@@ -624,8 +624,8 @@ Gói Claude là của riêng bạn, nên ở chế độ máy tại nhà:
 ```
 app/
   (app)/            Các trang trong workspace (cần đăng nhập): Tổng quan, AI Creator, Chat, Code, Cài đặt
-  login/ setup/ invite/   Trang đăng nhập, tạo tài khoản chủ, nhận lời mời
-  api/auth/*        Passkey, 2FA, mã khôi phục, phiên đăng nhập
+  login/ setup/ invite/   Trang đăng nhập, bật 2FA, nhận lời mời
+  api/auth/*        Mật khẩu, 2FA, mã khôi phục, phiên đăng nhập
   api/invites, api/members      Lời mời và phân quyền thành viên
   api/chat, api/conversations   Chat với Claude (stream, ghi token)
   api/settings/*, api/usage     Giới hạn chi phí, bảng giá, thống kê, kết nối Drive
@@ -649,9 +649,10 @@ app/
   api/settings/worker           Tạo/thu hồi token, đổi chế độ API ↔ máy tại nhà, gửi việc thử
 worker/             ailab-worker.mjs (chạy trên Windows), install.ps1, uninstall.ps1, test-claude.ps1
 lib/
-  auth/             session.ts (phiên, step-up), webauthn.ts, totp.ts, ratelimit.ts, bootstrap.ts
+  auth/             session.ts (phiên, step-up), totp.ts, ratelimit.ts, challenge.ts (trạng thái OAuth)
   ai/               claude.ts (gọi Claude + ghi chi phí), budget.ts (giới hạn, cảnh báo), worker.ts (hàng đợi máy tại nhà)
   db/               schema.ts (bảng), index.ts (kết nối Neon hoặc PGlite)
+  password.ts       Băm mật khẩu (scrypt)
   crypto.ts         Mã hoá AES-256-GCM, băm token
   telegram.ts       Gửi thông báo
   drive.ts          Google Drive (OAuth, upload thẳng, proxy, chế độ giả lập)
@@ -660,21 +661,21 @@ lib/
   publish/          facebook.ts, tiktok.ts, qstash.ts, runner.ts (đến giờ thì làm gì), caption.ts, media.ts, mock.ts
   creator/          ai.ts (ghép skill + bài học + ví dụ, rút bài học), access.ts (quyền, hạn mức), seed.ts (skill/mẫu mặc định)
 drizzle/            File migration SQL
-scripts/migrate.ts  Chạy migration + nạp dữ liệu mặc định
+scripts/migrate.ts  Chạy migration + nạp dữ liệu mặc định + tạo tài khoản chủ
 tests/e2e.mjs           Kiểm thử GĐ1: đăng nhập, bảo mật, chi phí
 tests/e2e-creator.mjs   Kiểm thử GĐ2: luồng AI Creator, bài học, mẫu, quyền
 tests/e2e-code.mjs      Kiểm thử GĐ3: repo, sửa, commit, chống ghi đè, hoàn tác, deploy
 tests/e2e-publish.mjs   Kiểm thử GĐ4: kết nối, hẹn giờ, đăng ngay, TikTok, huỷ, đổi giờ, lỗi
 tests/e2e-worker.mjs    Kiểm thử máy tại nhà: chạy worker thật với lệnh claude giả lập (tests/fake-claude.mjs)
-tests/harness.mjs       Authenticator ảo dùng chung
+tests/harness.mjs       Hàm dùng chung (đăng nhập, tạo thành viên)
 ```
 
 **Chạy kiểm thử:**
 
 ```bash
 # Cửa sổ 1: dựng app với database thử
-export DATABASE_URL=pglite:/tmp/ailab-test APP_URL=http://localhost:3000 WEBAUTHN_RP_ID=localhost \
-  ENCRYPTION_KEY=$(openssl rand -base64 32) OWNER_EMAIL=owner@example.com BOOTSTRAP_TOKEN=test-token-123 \
+export DATABASE_URL=pglite:/tmp/ailab-test APP_URL=http://localhost:3000 \
+  ENCRYPTION_KEY=$(openssl rand -base64 32) OWNER_EMAIL=owner@example.com OWNER_PASSWORD=mat-khau-chu-test-1 \
   AI_MOCK=1 DRIVE_MOCK=1 DRIVE_MOCK_DIR=/tmp/ailab-drive CODE_MOCK=1 CODE_MOCK_DIR=/tmp/ailab-code \
   PUBLISH_MOCK=1 PUBLISH_MOCK_DIR=/tmp/ailab-publish CRON_SECRET=test-cron
 npm run db:migrate && npm run build && npm start
