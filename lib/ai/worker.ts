@@ -211,3 +211,5 @@ export async function workerStatus() {
     .limit(10);
   return { mode, installed: !!cfg?.tokenHash, name: cfg?.name ?? null, createdAt: cfg?.createdAt ?? null, seen, stats: Object.fromEntries(stats.map((s) => [s.status, Number(s.n)])), recent, apiKeyForMembers: !!process.env.ANTHROPIC_API_KEY };
 }
+
+export const workerSeen = () => getSetting<{ at: string; host?: string }>("worker:seen");

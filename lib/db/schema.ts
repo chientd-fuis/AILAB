@@ -385,6 +385,40 @@ export const codeEdits = pgTable(
   (t) => [index("code_edits_repo_idx").on(t.repoId)]
 );
 
+/** Chat với Claude ở cấp repo: Claude tự đọc file cần thiết rồi đề xuất sửa nhiều file. */
+export const codeChats = pgTable(
+  "code_chats",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    repoId: uuid("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("Cuộc chat mới"),
+    model: text("model").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("code_chats_repo_idx").on(t.repoId)]
+);
+
+export const codeChatMessages = pgTable(
+  "code_chat_messages",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    chatId: uuid("chat_id").notNull().references(() => codeChats.id, { onDelete: "cascade" }),
+    role: text("role").$type<"user" | "assistant">().notNull(),
+    content: text("content").notNull(),
+    reads: jsonb("reads").$type<string[]>().notNull().default([]), // file cần nạp cho lượt này
+    editIds: jsonb("edit_ids").$type<string[]>().notNull().default([]), // code_edits đã đề xuất
+    note: text("note"), // lỗi gửi lại cho Claude ở bước sau
+    done: boolean("done").notNull().default(true), // false = còn bước tiếp theo
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costUsd: doublePrecision("cost_usd"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("code_chat_messages_chat_idx").on(t.chatId)]
+);
+
 /** Commit do AILAB tạo (để xem lịch sử và hoàn tác). */
 export const codeCommits = pgTable(
   "code_commits",

@@ -167,6 +167,66 @@ async function main() {
   r = await linh.req("GET", "/code");
   check("thành viên mở /code bị chuyển hướng", r.status === 307 || r.status === 302, r.status);
 
+  console.log("Chat cấp repo");
+  const say = async (id, content) => {
+    let x = await o.req("POST", `/api/code/chats/${id}/messages`, { content }), n = 1;
+    while (x.status === 200 && !x.data.done && n < 10) { x = await o.req("POST", `/api/code/chats/${id}/messages`, {}); n++; }
+    return { ...x, steps: n };
+  };
+  const chatOf = async (id) => (await o.req("GET", `/api/code/chats/${id}`)).data;
+  const fileNow = async (p) => (await o.req("GET", `/api/code/repos/${demo}/file?path=${p}`)).data.content;
+  r = await linh.req("GET", `/api/code/repos/${demo}/chats`);
+  check("thành viên không vào được chat repo", r.status === 403);
+  r = await o.req("POST", `/api/code/repos/${demo}/chats`, {});
+  const chat = r.data.chat.id;
+  r = await say(chat, "CHỈ HỎI: repo này làm gì?");
+  let cd = await chatOf(chat);
+  check("hỏi không cần chọn file, không tạo nháp", r.status === 200 && r.steps === 1 && cd.edits.length === 0 && cd.messages.length === 2 && cd.chat.title.startsWith("CHỈ HỎI"), cd);
+  r = await o.req("POST", `/api/code/chats/${chat}/messages`, {});
+  check("không chạy tiếp khi đã xong", r.status === 409, r.data);
+  const before = { idx: await fileNow("src/index.ts"), pkg: await fileNow("README.md") };
+  r = await say(chat, "Sửa src/index.ts và README.md, thêm src/moi.ts");
+  cd = await chatOf(chat);
+  check("Claude tự đọc file rồi sửa nhiều file", r.steps === 2 && cd.edits.length === 3 && cd.edits.every((e) => e.status === "draft" && e.adds >= 1) && cd.edits.find((e) => e.path === "src/moi.ts").isNew, cd.edits);
+  check("bước đọc file được ghi lại", cd.messages.some((m) => !m.done && m.reads.includes("src/index.ts")), cd.messages);
+  check("chưa commit thì GitHub chưa đổi", (await fileNow("src/index.ts")) === before.idx);
+  r = await say(chat, "SAI_ĐOẠN trong src/index.ts");
+  cd = await chatOf(chat);
+  const idxEdit = cd.edits.find((e) => e.path === "src/index.ts");
+  check("đoạn không khớp thì Claude tự sửa lại; dùng tiếp nháp cũ", r.data.done && cd.messages.some((m) => m.retry) && cd.edits.length === 3 && idxEdit.adds === 2, cd.edits);
+  r = await o.req("GET", "/api/status");
+  check("thanh trạng thái: nháp, token, chế độ", r.status === 200 && r.data.drafts >= 3 && r.data.today.calls > 0 && r.data.today.input > 0 && r.data.ai.mode === "mock", r.data);
+  r = await linh.req("GET", "/api/status");
+  check("thành viên không xem được trạng thái", r.status === 403);
+  const ids = cd.edits.map((e) => e.id);
+  r = await o.req("POST", "/api/code/edits/commit", { ids, confirm: "sai" });
+  check("commit nhiều file vẫn cần gõ tên repo", r.status === 400 && r.data.code === "confirm", r.data);
+  r = await linh.req("POST", "/api/code/edits/commit", { ids, confirm: "ailab-demo" });
+  check("thành viên không commit được nhiều file", r.status === 403);
+  const nBefore = (await o.req("GET", `/api/code/repos/${demo}`)).data.commits[0].sha;
+  r = await o.req("POST", "/api/code/edits/commit", { ids, message: "Sửa nhiều file", confirm: "ailab-demo" });
+  check("commit 3 file trong một commit", r.status === 200 && r.data.files === 3, r.data);
+  const multi = r.data.commit.sha;
+  r = await o.req("GET", `/api/code/repos/${demo}`);
+  check("đúng một commit mới trên nhánh", r.data.commits[0].sha === multi && r.data.commits[1].sha === nBefore && r.data.ailabCommits.filter((x) => x.sha === multi).length === 3, r.data.commits.slice(0, 3));
+  check("nội dung file đã đổi", (await fileNow("src/index.ts")).includes("giả lập") && (await fileNow("src/moi.ts")).includes("file mới"));
+  r = await o.req("POST", "/api/code/edits/commit", { ids, confirm: "ailab-demo" });
+  check("không commit lại lần hai", r.status === 409);
+  const undoRow = (await o.req("GET", `/api/code/repos/${demo}`)).data.ailabCommits.find((x) => x.sha === multi && x.path === "src/index.ts");
+  r = await o.req("POST", `/api/code/commits/${undoRow.id}/undo`, {});
+  check("hoàn tác được từng file của commit nhiều file", r.status === 200 && (await fileNow("src/index.ts")) === before.idx, r.data);
+  // Hai chat cùng sửa một file: chat commit sau phải bị chặn, và không ghi file nào
+  const two = [];
+  for (let i = 0; i < 2; i++) { const id = (await o.req("POST", `/api/code/repos/${demo}/chats`, {})).data.chat.id; await say(id, i ? "Sửa @README.md và @src/utils/format.ts" : "Sửa @README.md"); two.push(await chatOf(id)); }
+  check("@file được nạp sẵn", two[0].messages.length === 2, two[0].messages);
+  await o.req("POST", "/api/code/edits/commit", { ids: two[0].edits.map((e) => e.id), confirm: "ailab-demo" });
+  const head = (await o.req("GET", `/api/code/repos/${demo}`)).data.commits[0].sha;
+  r = await o.req("POST", "/api/code/edits/commit", { ids: two[1].edits.map((e) => e.id), confirm: "ailab-demo" });
+  check("file đã đổi trên GitHub → chặn cả commit", r.status === 409 && r.data.code === "github_conflict" && r.data.error.includes("README.md") && two[1].edits.length === 2, r.data);
+  check("bị chặn thì không ghi gì và nháp còn nguyên", (await o.req("GET", `/api/code/repos/${demo}`)).data.commits[0].sha === head && (await chatOf(two[1].chat.id)).edits.every((e) => e.status === "draft"));
+  r = await o.req("DELETE", `/api/code/chats/${chat}`);
+  check("xoá chat", r.status === 200 && (await o.req("GET", `/api/code/chats/${chat}`)).status === 404);
+
   r = await o.req("DELETE", `/api/code/repos/${landing}`);
   check("gỡ repo", r.status === 200);
   r = await o.req("GET", `/api/code/repos/${landing}`);

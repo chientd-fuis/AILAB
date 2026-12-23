@@ -64,7 +64,7 @@ export default function Nav({ user, spend }: Props) {
       <div className="msheet-bg" onClick={() => setSheet(false)}>
         <div className="card msheet" role="dialog" aria-label="Tài khoản" onClick={(e) => e.stopPropagation()}>
           <div className="row">
-            <div className="stack" style={{ gap: 0, flex: 1 }}><b>{user.name}</b><span className="muted" style={{ fontSize: 12 }}>{owner ? "Chủ workspace" : "Thành viên"}</span></div>
+            <div className="stack" style={{ gap: 0, flex: 1 }}><b>{user.name}</b><span className="muted" style={{ fontSize: 12 }}>{owner ? "Chủ" : "Thành viên"}</span></div>
             <button className="btn sm" onClick={logout}>Thoát</button>
           </div>
           {owner && <Link className="btn" href="/creator/calendar">Lịch đăng</Link>}
@@ -86,7 +86,6 @@ export default function Nav({ user, spend }: Props) {
       <span className="sec">WORKSPACE</span>
       {owner && <Link className={on("/")} href="/"><Icon d={I.home} />Tổng quan</Link>}
       <Link className={on("/creator")} href="/creator"><Icon d={I.spark} />AI Creator</Link>
-      {owner && <Link className={on("/chat")} href="/chat"><Icon d={I.chat} />Chat AI</Link>}
       {owner && <Link className={on("/code")} href="/code"><Icon d={I.code} />Code</Link>}
       {owner && <span className="soon"><Icon d={I.clock} />Schedule<span className="badge" style={{ marginLeft: "auto" }}>SẮP CÓ</span></span>}
       <span className="sec">HỆ THỐNG</span>
@@ -107,7 +106,7 @@ export default function Nav({ user, spend }: Props) {
           </div>
           <div className="stack" style={{ gap: 0, flex: 1, minWidth: 0 }}>
             <span style={{ fontWeight: 600 }}>{user.name}</span>
-            <span className="muted" style={{ fontSize: 12 }}>{owner ? "Chủ workspace" : "Thành viên"}</span>
+            <span className="muted" style={{ fontSize: 12 }}>{owner ? "Chủ" : "Thành viên"}</span>
           </div>
           <button className="btn sm" onClick={logout} aria-label="Đăng xuất">Thoát</button>
         </div>

@@ -63,7 +63,7 @@ function mock<T>(what: string, fn: (s: M.MockState) => T, write = false): T {
     if (write) M.save(s);
     return r;
   } catch (e: any) {
-    if (e?.status) mapError(e.status, e.message, what);
+    if (e?.status && !(e instanceof HttpError)) mapError(e.status, e.message, what);
     throw e;
   }
 }
@@ -174,6 +174,41 @@ export async function putFile(full: string, o: { path: string; content: string; 
     json: { message: o.message, content: Buffer.from(o.content, "utf8").toString("base64"), branch: o.branch, ...(o.sha ? { sha: o.sha } : {}) },
   }, "ghi vào repo (cần quyền Contents: Read and write)");
   return { commitSha: r.commit.sha, parentSha: r.commit.parents?.[0]?.sha ?? null, blobSha: r.content?.sha ?? null, htmlUrl: r.commit.html_url };
+}
+
+/**
+ * Ghi nhiều file trong MỘT commit (Git Data API). `sha` là blob lúc AILAB đọc file (null = file mới):
+ * nếu bất kỳ file nào đã đổi trên GitHub thì dừng, không ghi gì cả.
+ */
+export async function putFiles(full: string, o: { files: { path: string; content: string; sha: string | null }[]; message: string; branch: string }) {
+  const changed = (p: string) => new HttpError(409, `${p} đã thay đổi trên GitHub sau khi Claude đọc. Bỏ bản nháp của file này rồi nhờ Claude sửa lại.`, "github_conflict");
+  if (M.codeMock())
+    return mock("ghi file", (s) => {
+      const r = M.repoOf(s, full);
+      if (r.protected) throw Object.assign(new Error("Protected branch"), { status: 403 });
+      const head = M.commitAt(r, o.branch);
+      for (const f of o.files) if ((f.path in head.files ? M.blobSha(head.files[f.path]) : null) !== f.sha) throw changed(f.path);
+      const c = M.commit(s, r, o.branch, o.message, (all) => { for (const f of o.files) all[f.path] = f.content; });
+      return { commitSha: c.sha, parentSha: c.parent as string | null, htmlUrl: `${ghUrl(full)}/commit/${c.sha}` };
+    }, true);
+  const what = "ghi vào repo (cần quyền Contents: Read and write)";
+  const head: string = (await gh<any>(`/repos/${full}/git/ref/heads/${enc(o.branch)}`, {}, what)).object.sha;
+  const baseTree: string = (await gh<any>(`/repos/${full}/git/commits/${head}`, {}, what)).tree.sha;
+  const cur = await gh<any>(`/repos/${full}/git/trees/${baseTree}?recursive=1`, {}, what);
+  const byPath = new Map<string, any>((cur.tree as any[]).map((x) => [x.path, x]));
+  for (const f of o.files) {
+    let sha: string | null = byPath.get(f.path)?.sha ?? null;
+    if (sha === null && cur.truncated) sha = (await readFile(full, f.path, head))?.sha ?? null;
+    if (sha !== f.sha) throw changed(f.path);
+  }
+  const tree = await gh<any>(`/repos/${full}/git/trees`, {
+    method: "POST",
+    json: { base_tree: baseTree, tree: o.files.map((f) => ({ path: f.path, mode: byPath.get(f.path)?.mode ?? "100644", type: "blob", content: f.content })) },
+  }, what);
+  const c = await gh<any>(`/repos/${full}/git/commits`, { method: "POST", json: { message: o.message, tree: tree.sha, parents: [head] } }, what);
+  // force=false: có người vừa push thì GitHub từ chối, không ghi đè.
+  await gh(`/repos/${full}/git/refs/heads/${enc(o.branch)}`, { method: "PATCH", json: { sha: c.sha, force: false } }, what);
+  return { commitSha: c.sha as string, parentSha: head as string | null, htmlUrl: c.html_url as string };
 }
 
 export async function deleteFile(full: string, o: { path: string; message: string; branch: string; sha: string }): Promise<CommitResult> {

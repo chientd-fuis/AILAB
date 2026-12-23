@@ -6,6 +6,8 @@ export const MODELS = [
   { id: "claude-haiku-5-5", label: "Haiku 5.5 — rẻ, nhanh" },
 ] as const;
 export type ModelId = (typeof MODELS)[number]["id"];
+/** Tên hiển thị của chủ workspace (đổi bằng OWNER_NAME khi chạy db:migrate). */
+export const DEFAULT_OWNER_NAME = "ChienTD";
 export const DEFAULT_MODEL: ModelId = "claude-sonnet-5-5";
 export const isModel = (v: unknown): v is ModelId => MODELS.some((m) => m.id === v);
 

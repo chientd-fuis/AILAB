@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, errMsg } from "@/lib/client";
 import EditorTab from "./EditorTab";
+import RepoChat from "./RepoChat";
 import DeployTab from "./DeployTab";
 import HistoryTab, { type AilabCommit } from "./HistoryTab";
 import { ago } from "./status";
@@ -11,12 +12,12 @@ import { ago } from "./status";
 export type RepoInfo = { id: string; fullName: string; defaultBranch: string; language: string | null; private: boolean; protected: boolean; htmlUrl: string; pushedAt: string | null; vercelProjectId: string | null; vercelProjectName: string | null };
 type Overview = { repo: RepoInfo; warning: string | null; commits: { sha: string; message: string; author: string; date: string; htmlUrl: string }[]; ailabCommits: AilabCommit[]; drafts: { id: string; path: string; instruction: string; createdAt: string }[] };
 
-const TABS = [["edit", "Sửa code"], ["overview", "Tổng quan"], ["deploy", "Deploy"], ["history", "Lịch sử AILAB"]] as const;
+const TABS = [["chat", "Chat với Claude"], ["edit", "Sửa từng file"], ["overview", "Tổng quan"], ["deploy", "Deploy"], ["history", "Lịch sử AILAB"]] as const;
 
 export default function RepoPage({ id }: { id: string }) {
   const router = useRouter();
   const [d, setD] = useState<Overview | null>(null);
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("edit");
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("chat");
   const [err, setErr] = useState("");
 
   const load = useCallback(() => api(`/api/code/repos/${id}`).then(setD).catch((e) => setErr(errMsg(e))), [id]);
@@ -63,6 +64,8 @@ export default function RepoPage({ id }: { id: string }) {
         ))}
       </nav>
 
+      {/* Giữ khung chat khi đổi tab, để Claude làm tiếp trong lúc xem chỗ khác */}
+      <div style={{ display: tab === "chat" ? "contents" : "none" }}><RepoChat repo={r} onChanged={load} /></div>
       {tab === "edit" && <EditorTab repo={r} drafts={d.drafts} onCommitted={load} />}
       {tab === "overview" && (
         <section className="card">

@@ -4,6 +4,7 @@ import { db, schema } from "@/lib/db";
 import { pageAuth } from "@/lib/auth/session";
 import { getLimits, spending } from "@/lib/ai/budget";
 import { TZ } from "@/lib/tz";
+import OpenChat from "@/components/chat/OpenChat";
 
 const ACTION_LABEL: Record<string, string> = {
   "auth.login": "Đăng nhập",
@@ -42,7 +43,7 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 export default async function Overview() {
-  const { user } = await pageAuth({ owner: true });
+  await pageAuth({ owner: true });
   const since = new Date(Date.now() - 7 * 24 * 3600 * 1000);
   const [s, limits, [{ members }], [{ calls }], logs, unverified] = await Promise.all([
     spending(),
@@ -57,8 +58,6 @@ export default async function Overview() {
       .limit(8),
     db.select({ n: count() }).from(schema.modelPrices).where(eq(schema.modelPrices.verified, false)),
   ]);
-  const hour = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: TZ }));
-  const greet = hour < 11 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
   const pct = (v: number, l: number | null) => (l ? Math.min(100, Math.round((v / l) * 100)) : null);
 
   return (
@@ -66,11 +65,11 @@ export default async function Overview() {
       <header className="row between" style={{ alignItems: "flex-end" }}>
         <div className="stack" style={{ gap: 6 }}>
           <span className="eyebrow">{new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", timeZone: TZ })}</span>
-          <h1>{greet}, {user.name}</h1>
+          <h1>Tổng quan</h1>
         </div>
         <div className="row">
           <Link className="btn" href="/settings">Cài đặt</Link>
-          <Link className="btn primary" href="/chat">Chat với Claude</Link>
+          <OpenChat className="btn primary">Chat với Claude</OpenChat>
         </div>
       </header>
 
@@ -94,7 +93,7 @@ export default async function Overview() {
           <div className="row between"><h2>Các mảng</h2></div>
           {[
             { href: "/creator", name: "AI Creator", desc: "Thư viện content, tạo bài, duyệt, AI Skill", badge: "Sẵn sàng" },
-            { href: "/code", name: "Code", desc: "Nhiều repo, sửa code bằng AI, commit, deploy", badge: "Sẵn sàng" },
+            { href: "/code", name: "Code", desc: "Chat với Claude để sửa cả repo, commit, deploy", badge: "Sẵn sàng" },
             { href: "/chat", name: "Chat AI", desc: "Chat với Claude, có ghi token và chi phí", badge: "Sẵn sàng" },
           ].map((m) => (
             <Link key={m.href} href={m.href} className="row between" style={{ padding: 12, borderRadius: 10, border: "1px solid var(--border)", background: "rgba(12,34,80,.5)", color: "inherit" }}>

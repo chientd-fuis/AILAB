@@ -43,6 +43,13 @@
       "when": 1797956710121,
       "tag": "0005_password",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798044934942,
+      "tag": "0006_code_chat",
+      "breakpoints": true
     }
   ]
 }

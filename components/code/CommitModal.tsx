@@ -3,8 +3,8 @@ import { useState } from "react";
 import { apiStep, errMsg } from "@/lib/client";
 
 /** Xác nhận commit: hiện repo, nhánh, file; gõ tên repo; server đòi 2FA nếu quá 10 phút. */
-export default function CommitModal({ editId, repo, branch, path, instruction, onDone, onClose }: {
-  editId: string; repo: string; branch: string; path: string; instruction: string;
+export default function CommitModal({ edits, repo, branch, instruction, onDone, onClose }: {
+  edits: { id: string; path: string }[]; repo: string; branch: string; instruction: string;
   onDone: (c: { sha: string; htmlUrl: string | null }) => void; onClose: () => void;
 }) {
   const short = repo.split("/")[1];
@@ -17,7 +17,9 @@ export default function CommitModal({ editId, repo, branch, path, instruction, o
     e.preventDefault();
     setBusy(true); setErr("");
     try {
-      const r = await apiStep(`/api/code/edits/${editId}/commit`, { method: "POST", json: { message: msg, confirm } });
+      const r = edits.length === 1
+        ? await apiStep(`/api/code/edits/${edits[0].id}/commit`, { method: "POST", json: { message: msg, confirm } })
+        : await apiStep("/api/code/edits/commit", { method: "POST", json: { ids: edits.map((x) => x.id), message: msg, confirm } });
       onDone(r.commit);
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
@@ -28,7 +30,7 @@ export default function CommitModal({ editId, repo, branch, path, instruction, o
         <table className="t"><tbody>
           <tr><td className="muted">Repo</td><td className="mono">{repo}</td></tr>
           <tr><td className="muted">Nhánh</td><td className="mono">{branch} <span className="badge warn">không qua Pull Request</span></td></tr>
-          <tr><td className="muted">File</td><td className="mono" style={{ wordBreak: "break-all" }}>{path}</td></tr>
+          <tr><td className="muted">File</td><td className="mono" style={{ wordBreak: "break-all" }}>{edits.map((x) => <div key={x.id}>{x.path}</div>)}</td></tr>
         </tbody></table>
         <label className="f">Tên commit<input className="input" value={msg} maxLength={120} onChange={(e) => setMsg(e.target.value)} /></label>
         <label className="f"><span>Gõ <b className="mono">{short}</b> để xác nhận</span>

@@ -4,6 +4,7 @@ import { HttpError, route } from "@/lib/http";
 import { audit } from "@/lib/audit";
 import { createSession } from "@/lib/auth/session";
 import { localNoPasskey } from "@/lib/auth/local";
+import { DEFAULT_OWNER_NAME } from "@/lib/defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export const POST = route(async () => {
   const email = (process.env.OWNER_EMAIL || "owner@ailab.local").toLowerCase();
   let [user] = await db.select().from(schema.users).where(eq(schema.users.role, "owner")).limit(1);
   if (!user) {
-    [user] = await db.insert(schema.users).values({ email, name: "Chủ workspace", role: "owner" }).returning();
+    [user] = await db.insert(schema.users).values({ email, name: DEFAULT_OWNER_NAME, role: "owner" }).returning();
     await audit(user.id, "auth.setup_owner", { local: true });
   }
   await createSession(user, true);

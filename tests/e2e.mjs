@@ -136,7 +136,7 @@ async function main() {
   check("nhật ký ghi các sự kiện chính", ["auth.login_failed", "auth.totp_enabled", "member.joined", "member.updated", "auth.recovery_code_used"].every((a) => actions.has(a)), [...actions]);
 
   console.log("10. Các trang hiển thị");
-  for (const [path, text] of [["/", "Chào"], ["/settings", "Cài đặt chung"], ["/chat", "Chat"], ["/creator", "Thư viện content"], ["/code", "Quản lý repo"]]) {
+  for (const [path, text] of [["/", "CHI PHÍ THÁNG"], ["/settings", "Cài đặt chung"], ["/chat", "Chat"], ["/creator", "Thư viện content"], ["/code", "Quản lý repo"]]) {
     r = await owner.req("GET", path);
     check(`trang ${path} hiển thị cho chủ`, r.status === 200 && String(r.data).includes(text), r.status);
   }

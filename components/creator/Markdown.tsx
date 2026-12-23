@@ -3,8 +3,9 @@ import { Fragment } from "react";
 
 /** Hiển thị Markdown tối giản (tiêu đề, bảng, danh sách, in đậm) – không dùng HTML thô. */
 function inline(text: string, key: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((p, i) =>
+    p.length > 2 && p.startsWith("`") && p.endsWith("`") ? <code key={`${key}-${i}`} className="md-code">{p.slice(1, -1)}</code> :
     p.startsWith("**") && p.endsWith("**") ? <b key={`${key}-${i}`} style={{ color: "var(--accent-2)" }}>{p.slice(2, -2)}</b> : <Fragment key={`${key}-${i}`}>{p}</Fragment>
   );
 }
@@ -15,6 +16,14 @@ export default function Markdown({ text }: { text: string }) {
   let i = 0;
   while (i < lines.length) {
     const l = lines[i];
+    if (/^\s*```/.test(l)) {
+      const buf: string[] = [];
+      i++;
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      out.push(<pre key={`k${i}`} className="logbox" style={{ margin: "6px 0" }}>{buf.join("\n")}</pre>);
+      continue;
+    }
     if (/^\s*\|.*\|\s*$/.test(l)) {
       const rows: string[][] = [];
       while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {

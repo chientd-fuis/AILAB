@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { api, errMsg, fmtUsd } from "@/lib/client";
+import { api, errMsg, fmtUsd, notifyUsage } from "@/lib/client";
 import { MODELS } from "@/lib/defaults";
 import CodeView from "./CodeView";
 import DiffView from "./DiffView";
@@ -86,7 +86,7 @@ export default function EditorTab({ repo, drafts, onCommitted }: { repo: RepoInf
       scrollOnPhone("diff-card");
       if (r.edit.original !== null) setFile({ content: r.edit.original, size: r.edit.original.length });
       if (r.unchanged) setMsg("Claude không thay đổi gì. Thử diễn đạt yêu cầu cụ thể hơn.");
-    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); notifyUsage(); }
   }
   async function saveManual() {
     if (!edit || manual === null) return;
@@ -214,7 +214,7 @@ export default function EditorTab({ repo, drafts, onCommitted }: { repo: RepoInf
         )}
       </section>
       {committing && edit && (
-        <CommitModal editId={edit.id} repo={repo.fullName} branch={edit.branch} path={edit.path} instruction={edit.instruction} onDone={committed} onClose={() => setCommitting(false)} />
+        <CommitModal edits={[{ id: edit.id, path: edit.path }]} repo={repo.fullName} branch={edit.branch} instruction={edit.instruction} onDone={committed} onClose={() => setCommitting(false)} />
       )}
     </div>
   );

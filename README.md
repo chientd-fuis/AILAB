@@ -353,13 +353,15 @@ curl -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/project
 ### Dùng mảng Code
 
 1. **Code → + Thêm repo**, chọn repo trong danh sách token được cấp. AILAB tự nhận nhánh mặc định và tự nối project Vercel nếu project đó liên kết với repo trên GitHub. Nếu không tự nối được, vào tab **Deploy** để chọn project.
-2. Tab **Sửa code**: chọn file, gõ yêu cầu, bấm **Nhờ Claude sửa**, xem diff. Có thể **Sửa tay** trước khi commit.
+2. Tab **Chat với Claude** (mở sẵn khi vào repo): gõ yêu cầu như đang chat, không cần chọn file. Claude tự đọc các file cần thiết rồi sửa, một lần có thể sửa hoặc thêm nhiều file. Gõ `@` để chỉ đích danh một file. Mỗi file sửa hiện diff ngay trong chat, bấm **Bỏ** nếu không muốn giữ. Bấm **Commit … file** để đưa tất cả lên trong một commit.
+   - Tab **Sửa từng file** vẫn còn: chọn file, bấm **Nhờ Claude sửa** hoặc **Sửa tay**.
 3. **Commit…**: gõ tên repo để xác nhận. Nếu lần nhập 2FA gần nhất đã quá 10 phút, AILAB hỏi lại mã. Commit đi thẳng vào `main`/`master`, không tạo nhánh hay Pull Request.
 4. Tab **Lịch sử AILAB** → **Hoàn tác**: tạo một commit mới đưa file về như trước. Không viết lại lịch sử git. Nếu file đã bị sửa tiếp sau commit đó, AILAB hỏi lại trước khi ghi đè.
 
 Giới hạn hiện tại:
 
-- Mỗi lần sửa 1 file văn bản, tối đa 200 KB. Không mở được file nhị phân.
+- Chỉ sửa được file văn bản, mỗi file tối đa 200 KB. Không mở được file nhị phân.
+- Trong chat, Claude sửa và thêm file được, nhưng không xoá, đổi tên file hay chạy lệnh/kiểm thử được. Xem kỹ diff trước khi commit.
 - Nếu ai đó sửa file trên GitHub sau khi bạn mở, commit sẽ bị chặn để không ghi đè. Khi đó mở lại file và sửa lại.
 - Nhánh có bật bảo vệ (branch protection) thì không commit thẳng được. AILAB sẽ cảnh báo.
 - File dài cần nhiều token. Mức trần đặt ở **Cài đặt → Chi phí AI → Token tối đa khi sửa code** (mặc định 32.000).
@@ -635,8 +637,10 @@ app/
   api/creator/templates/*       Quản lý mẫu, chạy thử
   api/creator/skills/*          Skill: sửa hướng dẫn, rút bài học, giữ/bỏ, quay lại phiên bản
   (app)/code/       Danh sách repo, trang repo (sửa code, tổng quan, deploy, lịch sử), dán code
-  api/code/repos/*  Repo, cây file, đọc file, sửa bằng AI (tạo bản nháp), Actions, deploy
-  api/code/edits/*  Bản nháp: sửa tay, bỏ, commit (2FA + gõ tên repo)
+  api/code/repos/*  Repo, cây file, đọc file, sửa bằng AI (tạo bản nháp), chat, Actions, deploy
+  api/code/chats/*  Chat sửa cả repo: tin nhắn, đổi model, xoá
+  api/code/edits/*  Bản nháp: sửa tay, bỏ, commit một hoặc nhiều file (2FA + gõ tên repo)
+  api/status        Số liệu cho thanh trạng thái cuối trang
   api/code/commits/[id]/undo    Hoàn tác bằng commit mới
   api/code/vercel/* Project, redeploy, log build
   (app)/creator/calendar        Lịch đăng theo tháng
@@ -657,7 +661,7 @@ lib/
   telegram.ts       Gửi thông báo
   drive.ts          Google Drive (OAuth, upload thẳng, proxy, chế độ giả lập)
   github.ts, vercel.ts   Gọi GitHub/Vercel REST (không dùng thư viện)
-  code/             ai.ts (Claude viết lại 1 file), repo.ts, mock.ts (giả lập GitHub + Vercel)
+  code/             ai.ts (Claude viết lại 1 file), chat.ts (chat sửa cả repo), repo.ts, mock.ts (giả lập GitHub + Vercel)
   publish/          facebook.ts, tiktok.ts, qstash.ts, runner.ts (đến giờ thì làm gì), caption.ts, media.ts, mock.ts
   creator/          ai.ts (ghép skill + bài học + ví dụ, rút bài học), access.ts (quyền, hạn mức), seed.ts (skill/mẫu mặc định)
 drizzle/            File migration SQL

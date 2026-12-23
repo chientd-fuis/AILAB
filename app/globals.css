@@ -156,6 +156,7 @@ table.t td { padding: 10px 8px; border-bottom: 1px solid rgba(36,71,138,.6); ver
 .vtabs button { min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-2); background: transparent; color: #b4c6e4; font-size: 13px; }
 .vtabs button.on { border-color: var(--accent); color: var(--accent-2); background: rgba(34,227,255,.08); }
 .md { line-height: 1.6; }
+.msg .md { white-space: normal; }
 .md-h { font: 600 15px var(--head); color: var(--accent-2); margin: 12px 0 4px; }
 .md-table td, .md-table th { font-size: 13px; }
 .timeline { display: flex; flex-direction: column; gap: 10px; }
@@ -230,7 +231,53 @@ table.t td { padding: 10px 8px; border-bottom: 1px solid rgba(36,71,138,.6); ver
 }
 
 
+/* ===== Chat repo ===== */
+.rchat { padding: 0; gap: 0; }
+.rchat .msgs { max-height: none; height: calc(100vh - 430px); min-height: 320px; }
+.rchat .msg.assistant { width: 100%; white-space: normal; }
+.rchat-head { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid #24478a; }
+.rchat-head select.input { min-height: 36px; padding: 4px 10px; }
+.rstep { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rstep code, .md-code { font: 12px var(--mono); background: rgba(4,14,36,.6); border: 1px solid #24478a; border-radius: 5px; padding: 1px 5px; word-break: break-all; }
+.rfile { border: 1px solid var(--border-2); border-radius: 10px; margin-top: 8px; overflow: hidden; background: rgba(12,34,80,.5); }
+.rfile > .h { display: flex; gap: 10px; align-items: center; padding: 8px 12px; flex-wrap: wrap; }
+.rfile > .h button.name { flex: 1; min-width: 160px; text-align: left; background: none; border: 0; color: var(--text); font: 13px var(--mono); word-break: break-all; }
+.rfile > .b { padding: 0 10px 10px; }
+.rcommit { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
+.rsuggest { display: flex; flex-direction: column; margin: 0 12px; border: 1px solid var(--border-2); border-radius: 8px; background: #081b3f; overflow: hidden; }
+.rsuggest button { text-align: left; background: none; border: 0; color: var(--text-2); padding: 7px 12px; font: 12.5px var(--mono); }
+.rsuggest button:hover, .rsuggest button.on { background: rgba(34,227,255,.12); color: var(--accent-2); }
+
+/* ===== Bong bóng chat + thanh trạng thái (máy tính) ===== */
+.fab { position: fixed; right: 22px; bottom: 46px; z-index: 35; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: #03122b; display: grid; place-items: center; box-shadow: 0 0 26px rgba(34,227,255,.55), 0 10px 24px rgba(2,8,30,.5); transition: transform .15s; }
+.fab:hover { transform: scale(1.06); }
+.chat-pop { position: fixed; right: 18px; top: 18px; bottom: 44px; z-index: 36; width: min(440px, calc(100vw - 36px)); padding: 0; gap: 0; background: rgba(9,27,66,.97); animation: chat-in .18s ease-out; }
+@keyframes chat-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .chat-pop { animation: none; } .fab { transition: none; } }
+.chat-pop-head { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #24478a; }
+.chat-pop-head b { flex: 1; font-family: var(--head); font-size: 16px; }
+.chat-pop-bar { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #24478a; }
+.chat-pop-bar select.input { min-height: 36px; padding: 4px 8px; font-size: 13px; flex: 1; min-width: 0; }
+.chat-pop .msgs { max-height: none; min-height: 0; padding: 14px; }
+
+.sbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 34; height: 28px; display: flex; align-items: stretch; padding: 0 6px; font: 12px var(--mono); color: #b4c6e4; background: rgba(6,18,48,.96); border-top: 1px solid #24478a; white-space: nowrap; }
+.sbar > .grp { display: flex; align-items: stretch; min-width: 0; }
+.sbar > .grp.l { flex: 1; overflow: hidden; }
+.sbar .it { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; background: none; color: inherit; font: inherit; }
+.sbar a.it:hover, .sbar button.it:hover, .sbar button.it[aria-expanded="true"] { background: #17377a; color: var(--text); }
+.sbar .it.warn { color: var(--warn); } .sbar .it.bad { color: var(--bad); }
+.sbar .bar { width: 54px; height: 5px; }
+.sbar-pop { position: fixed; right: 12px; bottom: 36px; z-index: 37; width: 380px; max-width: calc(100vw - 24px); background: rgba(9,27,66,.98); }
+@media (min-width: 861px) {
+  .has-status .nav { height: calc(100vh - 28px); }
+  .has-status main.content { padding-bottom: 108px; }
+  html[data-nav="hide"] .nav { display: none; }
+  html[data-nav="hide"] main.content { margin: 0 auto; }
+}
+@media (max-width: 1180px) { .sbar .opt { display: none; } }
+
 /* ===================== Điện thoại ===================== */
+@media (max-width: 860px) { .fab, .chat-pop, .sbar, .sbar-pop { display: none !important; } }
 .mtop, .mbar, .msheet-bg { display: none; }
 @media (max-width: 860px) {
   .nav { display: none; }
@@ -277,4 +324,7 @@ table.t td { padding: 10px 8px; border-bottom: 1px solid rgba(36,71,138,.6); ver
   .chat-list > * { flex: none; }
   .chat-list button.item { max-width: 180px; }
   .msgs { max-height: calc(100dvh - 330px); min-height: 220px; padding: 14px; }
+  .rchat { padding: 0; }
+  .rchat .msgs { height: auto; max-height: calc(100dvh - 340px); min-height: 260px; }
+  .rchat-head { flex-wrap: wrap; }
 }

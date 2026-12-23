@@ -13,7 +13,7 @@ const LANG: Record<string, string> = {
 };
 export const langOf = (path: string) => LANG[path.split(".").pop()?.toLowerCase() ?? ""] ?? "văn bản";
 
-async function codeSkill() {
+export async function codeSkill() {
   const [s] = await db.select({ id: schema.aiSkills.id }).from(schema.aiSkills).where(eq(schema.aiSkills.slug, "code-edit"));
   return getSkill(s?.id ?? null);
 }
@@ -44,7 +44,7 @@ function parse(text: string, truncated?: boolean) {
 }
 
 /** Giữ kiểu xuống dòng cuối file như bản gốc. */
-function keepEol(original: string | null, next: string) {
+export function keepEol(original: string | null, next: string) {
   if (original === null) return next.endsWith("\n") ? next : next + "\n";
   const had = original.endsWith("\n");
   if (had && !next.endsWith("\n")) return next + "\n";

@@ -41,6 +41,12 @@ export function requestStepUp(): Promise<boolean> {
   });
 }
 
+/** Báo cho thanh trạng thái biết vừa có lượt gọi AI hoặc commit, để làm mới số liệu. */
+export const notifyUsage = () => window.dispatchEvent(new Event("ailab:usage"));
+/** Mở bong bóng chat (máy tính). */
+export const openChatPanel = () => window.dispatchEvent(new Event("ailab:chat"));
+export const isPhone = () => window.matchMedia("(max-width: 860px)").matches;
+
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export const fmtUsd = (n: number) => `$${(n ?? 0).toFixed(n < 1 ? 3 : 2)}`;

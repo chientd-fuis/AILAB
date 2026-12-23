@@ -4,7 +4,7 @@
  * Dùng DATABASE_URL_UNPOOLED (nếu có) hoặc DATABASE_URL. Hỗ trợ cả "pglite:<thư mục>".
  */
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
-import { DEFAULT_PRICES, DEFAULT_LIMITS } from "../lib/defaults";
+import { DEFAULT_PRICES, DEFAULT_LIMITS, DEFAULT_OWNER_NAME } from "../lib/defaults";
 import { hashPassword, passwordProblem } from "../lib/password";
 
 function loadEnv(file: string) {
@@ -34,13 +34,24 @@ async function seedOwner(db: any, url: string) {
   const { eq } = await import("drizzle-orm");
   const [owner] = await db.select().from(users).where(eq(users.role, "owner")).limit(1);
   if (!owner) {
-    await db.insert(users).values({ email, name: process.env.OWNER_NAME || "Chủ workspace", role: "owner", passwordHash: await hashPassword(password) });
+    await db.insert(users).values({ email, name: process.env.OWNER_NAME || DEFAULT_OWNER_NAME, role: "owner", passwordHash: await hashPassword(password) });
     return console.log(`✔ Đã tạo tài khoản chủ: ${email}`);
   }
   if (owner.passwordHash && process.env.OWNER_PASSWORD_RESET !== "1") return console.log(`• Tài khoản chủ đã có (${owner.email}), giữ nguyên mật khẩu.`);
   await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, owner.id));
   await db.delete(sessions).where(eq(sessions.userId, owner.id));
   console.log(`✔ Đã đặt mật khẩu cho tài khoản chủ: ${owner.email}`);
+}
+
+/** Tài khoản tạo từ bản cũ có tên chung chung "Chủ workspace": đổi sang tên thật. Tên khác thì giữ, trừ khi đặt OWNER_NAME. */
+async function renameOwner(db: any) {
+  const { users } = await import("../lib/db/schema");
+  const { and, eq } = await import("drizzle-orm");
+  const name = process.env.OWNER_NAME || DEFAULT_OWNER_NAME;
+  const rows = await db.update(users).set({ name })
+    .where(process.env.OWNER_NAME ? eq(users.role, "owner") : and(eq(users.role, "owner"), eq(users.name, "Chủ workspace")))
+    .returning({ id: users.id });
+  if (rows.length) console.log(`✔ Tên chủ workspace: ${name}`);
 }
 
 async function main() {
@@ -93,6 +104,7 @@ async function main() {
   }
 
   await seedOwner(db, url);
+  await renameOwner(db);
 
   await close();
   console.log("✔ Migration xong, đã nạp giá model, giới hạn, skill và mẫu mặc định.");
