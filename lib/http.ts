@@ -8,7 +8,16 @@ export class HttpError extends Error {
   }
 }
 
-export const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+/** Địa chỉ gốc của app (link mời, chuyển hướng). Thiếu APP_URL thì trên Vercel lấy tên miền production. */
+export const appUrl = () =>
+  (process.env.APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
+
+const hostOf = (u: string) => {
+  try { return new URL(u).host; } catch { return ""; }
+};
 
 export async function clientInfo() {
   const h = await headers();
@@ -16,12 +25,21 @@ export async function clientInfo() {
   return { ip, userAgent: h.get("user-agent") || "" };
 }
 
-/** Chặn CSRF: mọi request ghi phải đến từ chính origin của app. */
+/** Chặn CSRF: mọi request ghi phải đến từ chính app. Chấp nhận origin của APP_URL, hoặc origin trùng tên miền
+ *  mà request gửi tới (cùng trang: tên miền Vercel, link preview, tên miền riêng) — trang lạ không làm được việc này. */
 async function checkOrigin(req: Request) {
   if (req.method === "GET" || req.method === "HEAD") return;
   const origin = req.headers.get("origin");
-  const allowed = new URL(appUrl()).origin;
-  if (!origin || origin !== allowed) throw new HttpError(403, "Origin không hợp lệ");
+  if (!origin) throw new HttpError(403, "Origin không hợp lệ");
+  if (origin === new URL(appUrl()).origin) return;
+  const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim();
+  const proto = (req.headers.get("x-forwarded-proto") || "").split(",")[0].trim();
+  const o = (() => { try { return new URL(origin); } catch { return null; } })();
+  const sameHost = !!o && !!host && o.host === host && (!proto || o.protocol === `${proto}:`);
+  if (!sameHost) {
+    console.warn(`Chặn origin ${origin} (host ${host}, APP_URL ${hostOf(appUrl())})`);
+    throw new HttpError(403, "Origin không hợp lệ");
+  }
 }
 
 /** Bọc route handler: kiểm tra origin, đổi lỗi thành JSON. */
