@@ -5,13 +5,14 @@ import { api, errMsg, fmtUsd, notifyUsage } from "@/lib/client";
 import { MODELS, DEFAULT_MODEL } from "@/lib/defaults";
 import Markdown from "@/components/creator/Markdown";
 
-type Conv = { id: string; title: string; model: string; updatedAt: string };
+export type Conv = { id: string; title: string; model: string; updatedAt: string };
 type Msg = { id?: number; role: "user" | "assistant"; content: string; inputTokens?: number | null; outputTokens?: number | null; costUsd?: number | null };
 
-/** Chat với Claude. Mặc định là cả trang; có `onClose` thì là khung nhỏ trong bong bóng chat. */
-export default function ChatView({ onClose }: { onClose?: () => void }) {
+/** Chat với Claude. Mặc định là cả trang; có `onClose` thì là khung nhỏ trong bong bóng chat.
+ *  `initialConvs`: danh sách do server gửi kèm (trang Chat), khỏi phải gọi API lúc mở. */
+export default function ChatView({ onClose, initialConvs }: { onClose?: () => void; initialConvs?: Conv[] }) {
   const inputId = useId();
-  const [convs, setConvs] = useState<Conv[]>([]);
+  const [convs, setConvs] = useState<Conv[]>(initialConvs ?? []);
   const [active, setActive] = useState<string | null>(null);
   const [model, setModel] = useState<string>(DEFAULT_MODEL);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -27,7 +28,7 @@ export default function ChatView({ onClose }: { onClose?: () => void }) {
     return r.conversations;
   }, []);
 
-  useEffect(() => { loadList().catch((e) => setErr(errMsg(e))); }, [loadList]);
+  useEffect(() => { if (!initialConvs) loadList().catch((e) => setErr(errMsg(e))); }, [loadList, initialConvs]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
 
   async function open(id: string) {
@@ -53,9 +54,12 @@ export default function ChatView({ onClose }: { onClose?: () => void }) {
 
   async function remove(id: string) {
     if (!confirm("Xoá cuộc chat này?")) return;
-    await api(`/api/conversations/${id}`, { method: "DELETE" });
+    // Bỏ khỏi danh sách ngay; server báo lỗi thì tải lại danh sách như cũ
+    const prev = convs;
+    setConvs((c) => c.filter((x) => x.id !== id));
     if (active === id) { setActive(null); setMsgs([]); }
-    loadList();
+    try { await api(`/api/conversations/${id}`, { method: "DELETE" }); }
+    catch (e) { setConvs(prev); setErr(errMsg(e)); }
   }
 
   async function send() {

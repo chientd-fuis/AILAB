@@ -1,9 +1,12 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { api, errMsg, fmtUsd } from "@/lib/client";
 import { MODELS } from "@/lib/defaults";
-import DiffView from "./DiffView";
+
+// highlight.js chỉ tải khi thật sự mở code/diff, không nằm trong gói JS ban đầu của trang
+const DiffView = dynamic(() => import("./DiffView"), { ssr: false, loading: () => <p className="muted">Đang tải bộ tô màu code…</p> });
 
 const LANGS: [string, string][] = [["ts", "TypeScript"], ["tsx", "TSX"], ["js", "JavaScript"], ["py", "Python"], ["go", "Go"], ["php", "PHP"], ["java", "Java"], ["css", "CSS"], ["html", "HTML"], ["sql", "SQL"], ["json", "JSON"], ["sh", "Shell"], ["txt", "Khác"]];
 

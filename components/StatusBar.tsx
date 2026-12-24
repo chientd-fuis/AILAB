@@ -39,6 +39,8 @@ export default function StatusBar() {
   useEffect(() => {
     const net = () => setOnline(navigator.onLine);
     const usage = () => load();
+    // Tab bị ẩn thì không hỏi server; quay lại tab thì cập nhật ngay (nếu số liệu đã cũ hơn 1 phút)
+    const visible = () => { if (!document.hidden) load(60_000); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") setPop(false); };
     net(); setNow(new Date());
     try { if (localStorage.getItem("ailab:nav") === "hide") document.documentElement.dataset.nav = "hide"; } catch {}
@@ -46,7 +48,9 @@ export default function StatusBar() {
     const poll = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
     window.addEventListener("online", net); window.addEventListener("offline", net);
     window.addEventListener("ailab:usage", usage); window.addEventListener("keydown", key);
+    document.addEventListener("visibilitychange", visible);
     return () => {
+      document.removeEventListener("visibilitychange", visible);
       clearInterval(clock); clearInterval(poll);
       window.removeEventListener("online", net); window.removeEventListener("offline", net);
       window.removeEventListener("ailab:usage", usage); window.removeEventListener("keydown", key);

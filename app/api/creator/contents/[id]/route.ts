@@ -1,56 +1,19 @@
-import { and, asc, desc, eq } from "drizzle-orm";
-import { aiMode } from "@/lib/ai/worker";
+import { and, eq } from "drizzle-orm";
 import { decrypt } from "@/lib/crypto";
 import { fbDelete } from "@/lib/publish/facebook";
 import { cancelTick } from "@/lib/publish/qstash";
 import { db, schema } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { requireAuth } from "@/lib/auth/session";
-import { aiQuotaLeft, getContent, LOCKED } from "@/lib/creator/access";
+import { getContent } from "@/lib/creator/access";
+import { contentDetail } from "@/lib/creator/detail";
 import { body, route } from "@/lib/http";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export const GET = route<Ctx>(async (_req, { params }) => {
   const { user } = await requireAuth();
-  const c = await getContent((await params).id);
-  const [tpl] = c.templateId ? await db.select().from(schema.creatorTemplates).where(eq(schema.creatorTemplates.id, c.templateId)) : [];
-  const u = schema.users;
-  const [versions, assets, reviews, comments, [requester]] = await Promise.all([
-    db.select().from(schema.contentVersions).where(eq(schema.contentVersions.contentId, c.id)).orderBy(asc(schema.contentVersions.id)),
-    db.select().from(schema.assets).where(eq(schema.assets.contentId, c.id)).orderBy(asc(schema.assets.createdAt)),
-    db
-      .select({ id: schema.reviews.id, decision: schema.reviews.decision, comment: schema.reviews.comment, createdAt: schema.reviews.createdAt, name: u.name })
-      .from(schema.reviews).leftJoin(u, eq(u.id, schema.reviews.reviewerId))
-      .where(eq(schema.reviews.contentId, c.id)).orderBy(desc(schema.reviews.id)),
-    db
-      .select({ id: schema.contentComments.id, body: schema.contentComments.body, createdAt: schema.contentComments.createdAt, name: u.name })
-      .from(schema.contentComments).leftJoin(u, eq(u.id, schema.contentComments.userId))
-      .where(eq(schema.contentComments.contentId, c.id)).orderBy(asc(schema.contentComments.id)),
-    c.requestedBy ? db.select({ name: u.name }).from(u).where(eq(u.id, c.requestedBy)) : Promise.resolve([undefined]),
-  ]);
-  const owner = user.role === "owner";
-  const locked = LOCKED.includes(c.status);
-  const quota = await aiQuotaLeft(user);
-  // Chạy AI bằng gói Claude của chủ (máy tại nhà) mà không có API key → thành viên không dùng AI.
-  const memberAiBlocked = !owner && (await aiMode()) === "worker" && !process.env.ANTHROPIC_API_KEY;
-  return {
-    content: { ...c, requester: requester?.name ?? null },
-    template: tpl ? { id: tpl.id, name: tpl.name, fields: tpl.fields, model: tpl.model } : null,
-    versions,
-    assets: assets.map((a) => ({ id: a.id, name: a.name, mimeType: a.mimeType, size: a.size, url: `/api/creator/assets/${a.id}/file` })),
-    reviews,
-    comments,
-    can: {
-      generate: owner && !locked,
-      editManual: owner && !locked,
-      aiEdit: !locked && (owner || ((quota ?? 0) > 0 && !memberAiBlocked)),
-      aiQuotaLeft: quota,
-      submit: owner && ["drafting", "changes_requested"].includes(c.status) && !!c.currentVersionId,
-      review: c.status === "in_review",
-      delete: owner,
-    },
-  };
+  return contentDetail(user, (await params).id);
 });
 
 export const PATCH = route<Ctx>(async (req, { params }) => {

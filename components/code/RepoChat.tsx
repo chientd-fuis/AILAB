@@ -1,11 +1,14 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, errMsg, fmtUsd, notifyUsage } from "@/lib/client";
 import { DEFAULT_MODEL, MODELS } from "@/lib/defaults";
 import Markdown from "@/components/creator/Markdown";
 import CommitModal from "./CommitModal";
-import DiffView from "./DiffView";
 import type { RepoInfo } from "./RepoPage";
+
+// highlight.js chỉ tải khi thật sự mở code/diff, không nằm trong gói JS ban đầu của trang
+const DiffView = dynamic(() => import("./DiffView"), { ssr: false, loading: () => <p className="muted">Đang tải bộ tô màu code…</p> });
 
 type Chat = { id: string; title: string; model: string };
 type Msg = { id: number; role: "user" | "assistant"; content: string; reads: string[]; editIds: string[]; done: boolean; retry: boolean; inputTokens: number | null; outputTokens: number | null; costUsd: number | null };

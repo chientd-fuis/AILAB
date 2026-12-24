@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { dayStart, getLimits, spending } from "@/lib/ai/budget";
+import { cachedLimits, cachedSpending, dayStart } from "@/lib/ai/budget";
 import { aiMock } from "@/lib/ai/claude";
 import { aiMode, workerSeen } from "@/lib/ai/worker";
 import { requireAuth } from "@/lib/auth/session";
@@ -13,7 +13,7 @@ export const GET = route(async () => {
   const u = schema.usageLogs, P = schema.publications;
   const since = dayStart();
   const [s, limits, mode, seen, areas, [last], [drafts], [review], [next], [failed]] = await Promise.all([
-    spending(), getLimits(), aiMode(), workerSeen(),
+    cachedSpending(), cachedLimits(), aiMode(), workerSeen(),
     db.select({
       area: u.area, calls: count(), usd: sql<number>`coalesce(sum(${u.costUsd}),0)`,
       input: sql<number>`coalesce(sum(${u.inputTokens}),0)`, output: sql<number>`coalesce(sum(${u.outputTokens}),0)`,

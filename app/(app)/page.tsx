@@ -2,7 +2,7 @@ import Link from "next/link";
 import { count, desc, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { pageAuth } from "@/lib/auth/session";
-import { getLimits, spending } from "@/lib/ai/budget";
+import { cachedLimits, cachedSpending } from "@/lib/ai/budget";
 import { TZ } from "@/lib/tz";
 import OpenChat from "@/components/chat/OpenChat";
 
@@ -46,8 +46,8 @@ export default async function Overview() {
   await pageAuth({ owner: true });
   const since = new Date(Date.now() - 7 * 24 * 3600 * 1000);
   const [s, limits, [{ members }], [{ calls }], logs, unverified] = await Promise.all([
-    spending(),
-    getLimits(),
+    cachedSpending(),
+    cachedLimits(),
     db.select({ members: count() }).from(schema.users).where(eq(schema.users.role, "member")),
     db.select({ calls: count() }).from(schema.usageLogs).where(gte(schema.usageLogs.createdAt, since)),
     db

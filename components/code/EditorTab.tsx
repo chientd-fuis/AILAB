@@ -1,11 +1,14 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { api, errMsg, fmtUsd, notifyUsage } from "@/lib/client";
 import { MODELS } from "@/lib/defaults";
-import CodeView from "./CodeView";
-import DiffView from "./DiffView";
 import CommitModal from "./CommitModal";
 import type { RepoInfo } from "./RepoPage";
+
+// highlight.js chỉ tải khi thật sự mở code/diff, không nằm trong gói JS ban đầu của trang
+const CodeView = dynamic(() => import("./CodeView"), { ssr: false, loading: () => <p className="muted">Đang tải bộ tô màu code…</p> });
+const DiffView = dynamic(() => import("./DiffView"), { ssr: false, loading: () => <p className="muted">Đang tải bộ tô màu code…</p> });
 
 type FileEntry = { path: string; size: number };
 type Edit = { id: string; path: string; branch: string; original: string | null; proposed: string; instruction: string; summary: string | null; model: string; costUsd: number; status: string };

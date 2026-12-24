@@ -47,20 +47,24 @@ export const POST = route(async (req) => {
     if (exists) throw new HttpError(409, "Email này đã có tài khoản");
     const id = randomUUID();
     const passwordHash = await hashPassword(b.password!);
-    // Đánh dấu link và tạo tài khoản cùng lúc: hai người không dùng chung một link, lỗi thì link vẫn còn dùng được
-    const user = await db.transaction(async (tx) => {
-      const [claimed] = await tx
-        .update(schema.invites)
-        .set({ usedAt: new Date(), usedBy: id })
-        .where(and(eq(schema.invites.id, inv.id), isNull(schema.invites.usedAt), isNull(schema.invites.revokedAt)))
-        .returning();
-      if (!claimed) throw new HttpError(410, "Link mời vừa được người khác dùng");
-      const [u] = await tx
+    // Giữ link trước (một câu UPDATE có điều kiện, nên hai người không dùng chung một link), rồi tạo tài khoản.
+    // Không dùng transaction vì driver Neon HTTP không hỗ trợ: tạo tài khoản lỗi thì trả link lại để dùng tiếp.
+    const [claimed] = await db
+      .update(schema.invites)
+      .set({ usedAt: new Date(), usedBy: id })
+      .where(and(eq(schema.invites.id, inv.id), isNull(schema.invites.usedAt), isNull(schema.invites.revokedAt)))
+      .returning();
+    if (!claimed) throw new HttpError(410, "Link mời vừa được người khác dùng");
+    let user;
+    try {
+      [user] = await db
         .insert(schema.users)
         .values({ id, email, name, passwordHash, role: "member", perms: { canSchedule: false, canUseAi: false, aiDailyQuota: 0 } })
         .returning();
-      return u;
-    });
+    } catch (e) {
+      await db.update(schema.invites).set({ usedAt: null, usedBy: null }).where(eq(schema.invites.id, inv.id));
+      throw e;
+    }
     await createSession(user, true);
     await audit(user.id, "member.joined", { inviteId: inv.id });
     await notify("group", `👋 <b>${esc(user.name)}</b> vừa tham gia workspace AILAB.`);

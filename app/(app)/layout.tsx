@@ -3,7 +3,7 @@ import Nav from "@/components/Nav";
 import StatusBar from "@/components/StatusBar";
 import StepUpModal from "@/components/StepUpModal";
 import { pageAuth } from "@/lib/auth/session";
-import { getLimits, spending } from "@/lib/ai/budget";
+import { cachedLimits, cachedSpending } from "@/lib/ai/budget";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { user } = await pageAuth();
   let spend = null;
   if (user.role === "owner") {
-    const [s, l] = await Promise.all([spending(), getLimits()]);
+    const [s, l] = await Promise.all([cachedSpending(), cachedLimits()]);
     spend = { month: s.month, limit: l.monthlyUsd };
   }
   return (

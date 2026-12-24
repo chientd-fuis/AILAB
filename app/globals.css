@@ -14,11 +14,13 @@
   --warn: #fbbf24;
   --bad: #f87171;
   --radius: 12px;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
-  --head: "Space Grotesk", Inter, sans-serif;
+  /* Font đi kèm app (next/font, xem app/layout.tsx): không chờ Google Fonts khi mở trang */
+  --sans: var(--font-sans), system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
+  --head: var(--font-head), var(--font-sans), sans-serif;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, system-ui, sans-serif; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
 a { color: var(--accent-2); text-decoration: none; }
 a:hover { color: #a5f3fc; }
 button { font: inherit; cursor: pointer; }
@@ -79,7 +81,7 @@ main.content { flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; display
 
 label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-2); }
 .input, select.input, textarea.input { min-height: 42px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-2);
-  background: #081b3f; color: var(--text); font: 14px Inter, sans-serif; outline: none; width: 100%; }
+  background: #081b3f; color: var(--text); font: 14px var(--sans); outline: none; width: 100%; }
 .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(34,227,255,.15); }
 textarea.input { resize: vertical; }
 .otp { font: 500 22px var(--mono); letter-spacing: .35em; text-align: center; }
@@ -191,7 +193,7 @@ table.t td { padding: 10px 8px; border-bottom: 1px solid rgba(36,71,138,.6); ver
 .code tr.del { background: rgba(248,113,113,.12); }
 .code tr.del td.sign { color: var(--bad); }
 .code td.sign { width: 1%; padding: 0 4px; user-select: none; color: #56719c; }
-.code tr.gap td { color: var(--muted); background: rgba(36,71,138,.25); padding: 4px 12px; white-space: normal; font-family: Inter, system-ui, sans-serif; }
+.code tr.gap td { color: var(--muted); background: rgba(36,71,138,.25); padding: 4px 12px; white-space: normal; font-family: var(--sans); }
 .hljs-keyword, .hljs-selector-tag, .hljs-built_in { color: #c4a7ff; }
 .hljs-string, .hljs-attr-value, .hljs-template-tag { color: #8ff0b6; }
 .hljs-number, .hljs-literal { color: #ffc27a; }
@@ -328,3 +330,10 @@ table.t td { padding: 10px 8px; border-bottom: 1px solid rgba(36,71,138,.6); ver
   .rchat .msgs { height: auto; max-height: calc(100dvh - 340px); min-height: 260px; }
   .rchat-head { flex-wrap: wrap; }
 }
+
+/* Khung xương khi đang tải trang (components/Skeleton.tsx) */
+.sk { display: block; max-width: 100%; border-radius: 6px; background: linear-gradient(90deg, rgba(53,96,168,.35) 0%, rgba(90,150,240,.5) 50%, rgba(53,96,168,.35) 100%); background-size: 200% 100%; animation: sk 1.3s ease-in-out infinite; }
+.sk-page .card { gap: 12px; }
+@keyframes sk { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

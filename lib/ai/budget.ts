@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, gte, sql } from "drizzle-orm";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { db, schema } from "../db";
 import { DEFAULT_LIMITS, type Limits } from "../defaults";
 import { HttpError } from "../http";
@@ -30,7 +31,18 @@ export async function saveLimits(l: Limits) {
     .insert(schema.settings)
     .values({ key: "limits", value: l })
     .onConflictDoUpdate({ target: schema.settings.key, set: { value: l, updatedAt: new Date() } });
+  bust(TAG_LIMITS);
 }
+
+/* ---------- Bản lưu tạm để hiển thị (Nav, thanh trạng thái, Tổng quan) ----------
+ * Không cộng lại chi phí ở mỗi lần chuyển trang: giữ tối đa 60 giây, ghi log dùng AI hoặc đổi giới hạn thì làm mới ngay.
+ * Chặn chi phí (assertBudget) vẫn đọc số thật, không qua bản lưu tạm. */
+const TAG_USAGE = "usage", TAG_LIMITS = "limits";
+function bust(tag: string) {
+  try { revalidateTag(tag); } catch { /* ngoài request (script): bỏ qua */ }
+}
+export const cachedSpending = unstable_cache(() => spending(), ["spending"], { revalidate: 60, tags: [TAG_USAGE] });
+export const cachedLimits = unstable_cache(() => getLimits(), ["limits"], { revalidate: 60, tags: [TAG_LIMITS] });
 
 async function spentSince(from: Date, userId?: string) {
   const [r] = await db
@@ -80,6 +92,7 @@ export async function recordUsage(input: {
   const costUsd = input.costUsd ?? (input.inputTokens * p.inputPerMTok + input.outputTokens * p.outputPerMTok) / 1_000_000;
   const { costUsd: _ignored, ...row } = input;
   await db.insert(schema.usageLogs).values({ ...row, costUsd });
+  bust(TAG_USAGE);
   await maybeWarn();
   return costUsd;
 }
