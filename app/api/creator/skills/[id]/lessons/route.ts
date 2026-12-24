@@ -26,7 +26,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   if (b.action !== "accept") throw new HttpError(400, "action phải là accept hoặc reject");
   const [s] = await db.select().from(schema.aiSkills).where(eq(schema.aiSkills.id, skillId));
   if (!s) throw new HttpError(404, "Không tìm thấy skill");
-  if (s.lessons.length >= MAX_LESSONS) throw new HttpError(400, `Skill đã có ${MAX_LESSONS} bài học. Xoá hoặc gộp bớt trước khi thêm.`);
+  if (s.lessons.length >= MAX_LESSONS) throw new HttpError(400, "Skill đã có {n} bài học. Xoá hoặc gộp bớt trước khi thêm.", undefined, { n: MAX_LESSONS });
   const text = (typeof b.text === "string" && b.text.trim() ? b.text : l.text).trim().slice(0, 300);
   const lessons = [...s.lessons, { id: randomUUID(), text, evidence: l.evidence, addedAt: new Date().toISOString() }];
   const version = await bumpSkill(skillId, { lessons }, `Thêm bài học: ${text.slice(0, 80)}`, user.id);

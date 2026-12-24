@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db, schema } from "@/lib/db";
 import { getAuth } from "@/lib/auth/session";
 import { openFile } from "@/lib/drive";
+import { getT } from "@/lib/i18n/server";
 
 // Xem ảnh/video qua server (file trên Drive không bật chia sẻ công khai).
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -13,6 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   try {
     return await openFile(asset.driveFileId, asset.mimeType, req.headers.get("range"));
   } catch {
-    return new NextResponse("Không đọc được file", { status: 502 });
+    const { t } = await getT();
+    return new NextResponse(t("Không đọc được file"), { status: 502 });
   }
 }

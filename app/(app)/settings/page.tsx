@@ -1,9 +1,11 @@
 import { pageAuth } from "@/lib/auth/session";
 import SettingsTabs from "@/components/settings/SettingsTabs";
+import { getT } from "@/lib/i18n/server";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { user } = await pageAuth();
   const { tab } = await searchParams;
+  const { t } = await getT();
   const env = user.role === "owner"
     ? {
         anthropic: !!process.env.ANTHROPIC_API_KEY,
@@ -24,8 +26,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <header className="stack" style={{ gap: 6 }}>
-        <span className="eyebrow">{user.role === "owner" ? "Cài đặt chung" : "Tài khoản"}</span>
-        <h1>{user.role === "owner" ? "Cài đặt chung" : "Tài khoản của bạn"}</h1>
+        <span className="eyebrow">{user.role === "owner" ? t("Cài đặt chung") : t("Tài khoản")}</span>
+        <h1>{user.role === "owner" ? t("Cài đặt chung") : t("Tài khoản của bạn")}</h1>
       </header>
       <SettingsTabs owner={user.role === "owner"} initial={tab} env={env} />
     </>

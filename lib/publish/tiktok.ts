@@ -92,7 +92,8 @@ async function call<T>(token: string, method: "GET" | "POST", path: string, json
  * Quy tắc khúc của TikTok: 5–64 MB mỗi khúc, khúc cuối gộp phần dư; video < 5 MB gửi 1 khúc.
  */
 export async function ttUploadToInbox(token: string, size: number, mimeType: string, readChunk: (start: number, end: number) => Promise<Buffer>): Promise<string> {
-  if (size > TT_MAX_BYTES) throw new HttpError(413, `Video lớn hơn ${TT_MAX_BYTES / 1024 / 1024} MB, hãy chọn nhắc đăng tay cho bài này.`);
+  // Thông báo cố định (TT_MAX_BYTES = 250 MB) để lưu vào lỗi lần đăng và dịch được khi hiển thị
+  if (size > TT_MAX_BYTES) throw new HttpError(413, "Video lớn hơn 250 MB, hãy chọn nhắc đăng tay cho bài này.");
   if (M.publishMock()) {
     const s = M.load();
     const publishId = M.mockId("v_inbox");

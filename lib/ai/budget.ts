@@ -66,9 +66,9 @@ export async function assertBudget(model: string) {
   if (overridden) return limits;
   const s = await spending();
   if (limits.monthlyUsd != null && s.month >= limits.monthlyUsd)
-    throw new HttpError(402, `Đã chạm giới hạn tháng ($${limits.monthlyUsd}). Chủ workspace có thể mở tạm trong Cài đặt chung.`, "budget_month");
+    throw new HttpError(402, "Đã chạm giới hạn tháng (${limit}). Chủ workspace có thể mở tạm trong Cài đặt chung.", "budget_month", { limit: limits.monthlyUsd });
   if (limits.dailyUsd != null && s.day >= limits.dailyUsd)
-    throw new HttpError(402, `Đã chạm giới hạn ngày ($${limits.dailyUsd}).`, "budget_day");
+    throw new HttpError(402, "Đã chạm giới hạn ngày (${limit}).", "budget_day", { limit: limits.dailyUsd });
   return limits;
 }
 

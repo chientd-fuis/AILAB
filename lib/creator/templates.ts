@@ -12,13 +12,13 @@ export function cleanFields(raw: unknown): TemplateField[] {
   const seen = new Set<string>();
   return raw.map((f: any, i) => {
     const key = String(f?.key ?? "").trim();
-    if (!KEY.test(key)) throw new HttpError(400, `Ô ${i + 1}: mã phải viết thường, không dấu, ví dụ "topic"`);
-    if (key === "platform") throw new HttpError(400, `"platform" là mã dành riêng`);
-    if (seen.has(key)) throw new HttpError(400, `Mã ô "${key}" bị trùng`);
+    if (!KEY.test(key)) throw new HttpError(400, "Ô {n}: mã phải viết thường, không dấu, ví dụ \"topic\"", undefined, { n: i + 1 });
+    if (key === "platform") throw new HttpError(400, "\"platform\" là mã dành riêng");
+    if (seen.has(key)) throw new HttpError(400, "Mã ô \"{key}\" bị trùng", undefined, { key });
     seen.add(key);
     const type = TYPES.includes(f?.type) ? f.type : "text";
     const options = type === "select" ? (Array.isArray(f.options) ? f.options : String(f.options ?? "").split(",")).map((o: unknown) => String(o).trim()).filter(Boolean).slice(0, 20) : undefined;
-    if (type === "select" && !options?.length) throw new HttpError(400, `Ô "${key}" cần ít nhất một lựa chọn`);
+    if (type === "select" && !options?.length) throw new HttpError(400, "Ô \"{key}\" cần ít nhất một lựa chọn", undefined, { key });
     return {
       key,
       label: String(f?.label ?? key).trim().slice(0, 60) || key,

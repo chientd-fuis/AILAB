@@ -1,9 +1,12 @@
 import "server-only";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { langFromCookieHeader, translate, type Vars } from "@/lib/i18n";
 
+/** Lỗi trả về cho người dùng. `message` là chữ tiếng Việt (khoá từ điển), có thể chứa {biến} lấy từ `vars`;
+ *  route() dịch sang ngôn ngữ của người dùng trước khi trả về. */
 export class HttpError extends Error {
-  constructor(public status: number, message: string, public code?: string) {
+  constructor(public status: number, message: string, public code?: string, public vars?: Vars) {
     super(message);
   }
 }
@@ -50,11 +53,12 @@ export function route<C = unknown>(fn: (req: Request, ctx: C) => Promise<Respons
       const out = await fn(req, ctx);
       return out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
     } catch (e) {
+      const lang = langFromCookieHeader(req.headers.get("cookie"));
       if (e instanceof HttpError) {
-        return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
+        return NextResponse.json({ error: translate(lang, e.message, e.vars), code: e.code }, { status: e.status });
       }
       console.error(e);
-      return NextResponse.json({ error: "Lỗi máy chủ" }, { status: 500 });
+      return NextResponse.json({ error: translate(lang, "Lỗi máy chủ") }, { status: 500 });
     }
   };
 }
@@ -68,14 +72,14 @@ export async function body<T = Record<string, unknown>>(req: Request): Promise<T
 }
 
 export function str(v: unknown, name: string, max = 500): string {
-  if (typeof v !== "string" || !v.trim()) throw new HttpError(400, `Thiếu ${name}`);
-  if (v.length > max) throw new HttpError(400, `${name} quá dài`);
+  if (typeof v !== "string" || !v.trim()) throw new HttpError(400, "Thiếu {name}", undefined, { name });
+  if (v.length > max) throw new HttpError(400, "{name} quá dài", undefined, { name });
   return v.trim();
 }
 
 /** Như str() nhưng giữ nguyên khoảng trắng (dùng cho nội dung code). */
 export function rawStr(v: unknown, name: string, max: number): string {
-  if (typeof v !== "string" || !v.trim()) throw new HttpError(400, `Thiếu ${name}`);
-  if (v.length > max) throw new HttpError(400, `${name} quá dài`);
+  if (typeof v !== "string" || !v.trim()) throw new HttpError(400, "Thiếu {name}", undefined, { name });
+  if (v.length > max) throw new HttpError(400, "{name} quá dài", undefined, { name });
   return v;
 }

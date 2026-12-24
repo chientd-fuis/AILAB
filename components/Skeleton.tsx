@@ -1,4 +1,5 @@
 /** Khung xương hiện ngay khi bấm menu, trong lúc server đang chuẩn bị trang (dùng trong loading.tsx). */
+import { getT } from "@/lib/i18n/server";
 
 function Bar({ w = "100%", h = 14 }: { w?: number | string; h?: number }) {
   return <span className="sk" style={{ width: w, height: h }} />;
@@ -29,11 +30,12 @@ function Cards({ n, lines = 3 }: { n: number; lines?: number }) {
 
 export type SkeletonKind = "overview" | "list" | "detail" | "chat" | "settings";
 
-export default function Skeleton({ kind, eyebrow, title }: { kind: SkeletonKind; eyebrow: string; title: string }) {
+export default async function Skeleton({ kind, eyebrow, title }: { kind: SkeletonKind; eyebrow: string; title: string }) {
+  const { t } = await getT();
   return (
     <div className="stack sk-page" role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">Đang tải {title}…</span>
-      <Head eyebrow={eyebrow} title={title} />
+      <span className="sr-only">{t("Đang tải {title}…", { title })}</span>
+      <Head eyebrow={t(eyebrow)} title={t(title)} />
       {kind === "overview" && <><Cards n={3} lines={1} /><Cards n={2} lines={4} /></>}
       {kind === "list" && <Cards n={6} />}
       {kind === "settings" && (

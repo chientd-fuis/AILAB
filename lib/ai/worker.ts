@@ -173,7 +173,7 @@ export async function runViaWorker(o: { userId: string; area: string; feature: s
       await recordUsage({ userId: o.userId, area: o.area, feature: o.feature, model: o.model, inputTokens: j.inputTokens, outputTokens: j.outputTokens, costUsd: 0 });
       return { text: j.result ?? "", inputTokens: j.inputTokens, outputTokens: j.outputTokens, costUsd: 0, truncated: false };
     }
-    if (j.status === "failed") throw new HttpError(502, `Máy tại nhà báo lỗi: ${j.error}`, "worker_error");
+    if (j.status === "failed") throw new HttpError(502, "Máy tại nhà báo lỗi: {error}", "worker_error", { error: j.error });
     const elapsed = Date.now() - start;
     const late = (j.status === "queued" && elapsed > CLAIM_TIMEOUT_MS) || elapsed > TOTAL_TIMEOUT_MS;
     if (late || j.status === "canceled") {

@@ -28,7 +28,7 @@ async function vc<T = any>(pathname: string, init: RequestInit & { json?: unknow
     try { msg = JSON.parse(text).error?.message ?? text; } catch {}
     if (res.status === 401 || res.status === 403) throw new HttpError(502, "Vercel từ chối token. Kiểm tra VERCEL_TOKEN và VERCEL_TEAM_ID.", "vercel_auth");
     if (res.status === 404) throw new HttpError(404, "Không tìm thấy trên Vercel.");
-    throw new HttpError(502, `Vercel lỗi ${res.status}: ${msg.slice(0, 200)}`);
+    throw new HttpError(502, "Vercel lỗi {status}: {msg}", undefined, { status: res.status, msg: msg.slice(0, 200) });
   }
   return text ? JSON.parse(text) : (undefined as T);
 }

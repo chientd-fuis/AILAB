@@ -63,9 +63,9 @@ export function validateInputs(fields: TemplateField[], raw: unknown): Record<st
   const out: Record<string, string> = {};
   for (const f of fields) {
     const v = typeof src[f.key] === "string" || typeof src[f.key] === "number" ? String(src[f.key]).trim() : "";
-    if (f.required && !v) throw new HttpError(400, `Thiếu "${f.label}"`);
-    if (v.length > 4000) throw new HttpError(400, `"${f.label}" quá dài`);
-    if (f.type === "select" && v && f.options && !f.options.includes(v)) throw new HttpError(400, `"${f.label}" không hợp lệ`);
+    if (f.required && !v) throw new HttpError(400, "Thiếu \"{label}\"", undefined, { label: f.label });
+    if (v.length > 4000) throw new HttpError(400, "\"{label}\" quá dài", undefined, { label: f.label });
+    if (f.type === "select" && v && f.options && !f.options.includes(v)) throw new HttpError(400, "\"{label}\" không hợp lệ", undefined, { label: f.label });
     out[f.key] = v;
   }
   return out;

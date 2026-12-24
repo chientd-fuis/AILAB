@@ -13,5 +13,5 @@ export function tzOffsetMs(d = new Date(), tz = TZ) {
 }
 
 /** "18/12 21:30" theo múi giờ của workspace (dùng trong tin Telegram). */
-export const fmtVN = (d: Date) =>
-  new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+export const fmtVN = (d: Date, locale = "vi-VN") =>
+  new Intl.DateTimeFormat(locale, { timeZone: TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);

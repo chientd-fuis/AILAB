@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api, errMsg } from "@/lib/client";
+import { useT } from "@/components/I18n";
 
 /** Hộp thoại nhập lại mã 2FA, mở khi server trả về code "step_up". */
 export default function StepUpModal() {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
@@ -45,16 +47,16 @@ export default function StepUpModal() {
   return (
     <div className="modal-bg" role="dialog" aria-modal="true" aria-labelledby="stepup-title">
       <form className="card modal" onSubmit={submit}>
-        <h2 id="stepup-title">Xác nhận bằng mã 2FA</h2>
-        <p className="muted" style={{ margin: 0 }}>Thao tác này cần nhập lại mã 6 số từ ứng dụng xác thực.</p>
+        <h2 id="stepup-title">{t("Xác nhận bằng mã 2FA")}</h2>
+        <p className="muted" style={{ margin: 0 }}>{t("Thao tác này cần nhập lại mã 6 số từ ứng dụng xác thực.")}</p>
         <label className="f">
-          Mã 2FA
+          {t("Mã 2FA")}
           <input className="input otp" inputMode="numeric" autoFocus maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
         </label>
         {err && <div className="error">{err}</div>}
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <button type="button" className="btn" onClick={() => close(false)}>Huỷ</button>
-          <button className="btn primary" disabled={busy || code.length < 6}>Xác nhận</button>
+          <button type="button" className="btn" onClick={() => close(false)}>{t("Huỷ")}</button>
+          <button className="btn primary" disabled={busy || code.length < 6}>{t("Xác nhận")}</button>
         </div>
       </form>
     </div>

@@ -24,10 +24,10 @@ const ghUrl = (full: string) => `https://github.com/${full}`;
 function mapError(status: number, msg: string, what: string): never {
   if (status === 401) throw new HttpError(502, "GitHub từ chối token. Kiểm tra GITHUB_TOKEN (sai hoặc hết hạn).", "github_auth");
   if (status === 403 && /rate limit/i.test(msg)) throw new HttpError(429, "GitHub tạm chặn vì gọi quá nhiều. Thử lại sau ít phút.", "github_rate");
-  if (status === 403) throw new HttpError(403, `Token GitHub không có quyền ${what}. Xem README mục 8 để cấp quyền.`, "github_perm");
-  if (status === 404) throw new HttpError(404, `Không tìm thấy trên GitHub (${what}). Có thể token chưa được cấp quyền repo này.`, "github_404");
+  if (status === 403) throw new HttpError(403, "Token GitHub không có quyền {what}. Xem README mục 8 để cấp quyền.", "github_perm", { what });
+  if (status === 404) throw new HttpError(404, "Không tìm thấy trên GitHub ({what}). Có thể token chưa được cấp quyền repo này.", "github_404", { what });
   if (status === 409 || status === 422) throw new HttpError(409, "File đã thay đổi trên GitHub sau khi bạn mở. Mở lại file rồi sửa lại.", "github_conflict");
-  throw new HttpError(502, `GitHub lỗi ${status}: ${msg.slice(0, 200)}`);
+  throw new HttpError(502, "GitHub lỗi {status}: {msg}", undefined, { status, msg: msg.slice(0, 200) });
 }
 
 async function gh<T = any>(pathname: string, init: RequestInit & { json?: unknown } = {}, what = "thao tác này"): Promise<T> {
@@ -146,11 +146,11 @@ export async function readFile(full: string, filePath: string, ref: string): Pro
       throw e;
     }
     if (Array.isArray(f) || f.type !== "file") throw new HttpError(400, "Đường dẫn này là thư mục, không phải file.");
-    if (f.size > MAX_FILE_BYTES || !f.content) throw new HttpError(413, `File lớn hơn ${MAX_FILE_BYTES / 1000} KB, AILAB chưa mở được.`, "too_big");
+    if (f.size > MAX_FILE_BYTES || !f.content) throw new HttpError(413, "File lớn hơn {kb} KB, AILAB chưa mở được.", "too_big", { kb: MAX_FILE_BYTES / 1000 });
     buf = Buffer.from(f.content, "base64");
     sha = f.sha;
   }
-  if (buf.length > MAX_FILE_BYTES) throw new HttpError(413, `File lớn hơn ${MAX_FILE_BYTES / 1000} KB, AILAB chưa mở được.`, "too_big");
+  if (buf.length > MAX_FILE_BYTES) throw new HttpError(413, "File lớn hơn {kb} KB, AILAB chưa mở được.", "too_big", { kb: MAX_FILE_BYTES / 1000 });
   if (looksBinary(buf)) throw new HttpError(415, "Đây là file nhị phân (ảnh, font…), không sửa bằng AILAB được.", "binary");
   return { content: buf.toString("utf8"), sha, size: buf.length };
 }
@@ -181,7 +181,7 @@ export async function putFile(full: string, o: { path: string; content: string; 
  * nếu bất kỳ file nào đã đổi trên GitHub thì dừng, không ghi gì cả.
  */
 export async function putFiles(full: string, o: { files: { path: string; content: string; sha: string | null }[]; message: string; branch: string }) {
-  const changed = (p: string) => new HttpError(409, `${p} đã thay đổi trên GitHub sau khi Claude đọc. Bỏ bản nháp của file này rồi nhờ Claude sửa lại.`, "github_conflict");
+  const changed = (p: string) => new HttpError(409, "{path} đã thay đổi trên GitHub sau khi Claude đọc. Bỏ bản nháp của file này rồi nhờ Claude sửa lại.", "github_conflict", { path: p });
   if (M.codeMock())
     return mock("ghi file", (s) => {
       const r = M.repoOf(s, full);

@@ -114,7 +114,7 @@ export const BLANK_BUSINESS_PROMPT = `Bạn là trợ lý AI chiến lược và
 - Không bịa giá, địa chỉ, giờ mở cửa, khuyến mại, thành phần, nguồn gốc, review hay số liệu kinh doanh.
 - Thiếu dữ liệu quan trọng thì đánh dấu để chủ xác nhận.`;
 
-const CHAT_BASE = "Bạn là trợ lý của AILAB. Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng.";
+const CHAT_BASE = "Bạn là trợ lý của AILAB. Trả lời bằng đúng ngôn ngữ người dùng đang viết, ngắn gọn, rõ ràng.";
 
 /** System prompt cho Chat AI. Cuộc chat gắn business (đã có prompt) thì Claude trả lời theo business đó;
  *  `extra` (system riêng của cuộc chat, nếu có) được thêm vào sau. */

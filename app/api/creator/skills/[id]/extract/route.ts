@@ -14,7 +14,7 @@ export const POST = route<{ params: Promise<{ id: string }> }>(async (_req, { pa
   const skill = await getSkill((await params).id);
   if (!skill) throw new HttpError(404, "Không tìm thấy skill");
   const r = await extractLessons(user.id, skill, "claude-sonnet-5-5");
-  if (r.needed > 0) throw new HttpError(400, `Cần thêm ${r.needed} bài được duyệt nữa mới đủ dữ liệu rút bài học`);
+  if (r.needed > 0) throw new HttpError(400, "Cần thêm {n} bài được duyệt nữa mới đủ dữ liệu rút bài học", undefined, { n: r.needed });
   if (r.lessons.length) {
     await db.insert(schema.skillLessons).values(r.lessons.map((l) => ({ skillId: skill.id, text: l.text, evidence: l.evidence })));
     await notify("owner", `🧠 ${r.lessons.length} bài học mới cho skill “${skill.name}” đang chờ bạn duyệt.`);

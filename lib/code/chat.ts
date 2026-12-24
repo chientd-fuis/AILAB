@@ -4,6 +4,7 @@ import { completeClaude } from "../ai/claude";
 import { db, schema } from "../db";
 import * as gh from "../github";
 import { HttpError } from "../http";
+import { translate } from "../i18n";
 import { codeSkill, keepEol } from "./ai";
 import { cleanPath, type RepoRow } from "./repo";
 
@@ -135,7 +136,7 @@ async function loadFile(repo: RepoRow, path: string, drafts: Map<string, Edit>, 
     const f = await gh.readFile(repo.fullName, path, repo.defaultBranch);
     return f ? `<file path="${path}">\n${f.content}\n</file>` : `<missing path="${path}" />`;
   } catch (e) {
-    if (e instanceof HttpError && ["too_big", "binary"].includes(e.code ?? "")) return `<unreadable path="${path}" ly_do="${e.message.replace(/"/g, "'")}" />`;
+    if (e instanceof HttpError && ["too_big", "binary"].includes(e.code ?? "")) return `<unreadable path="${path}" ly_do="${translate("vi", e.message, e.vars).replace(/"/g, "'")}" />`;
     throw e;
   }
 }
@@ -234,7 +235,7 @@ export async function runStep(o: { userId: string; repo: RepoRow; chat: Chat }) 
       }
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
-      errors.push(`${c.path}: ${e.message}`);
+      errors.push(`${c.path}: ${translate("vi", e.message, e.vars)}`);
     }
   }
   if (errors.length && !lastStep) {

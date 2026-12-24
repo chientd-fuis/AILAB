@@ -346,3 +346,9 @@ table.t td { padding: 10px 8px; border-bottom: 1px solid rgba(36,71,138,.6); ver
 .biz.on { border-color: var(--biz, var(--accent)); background: color-mix(in srgb, var(--biz, var(--accent)) 16%, transparent); color: var(--text); }
 .biz.add { font: 500 13px var(--sans); color: var(--accent-2); border-style: dashed; }
 .biz-tag { align-self: flex-start; font: 500 11px var(--mono); padding: 1px 8px; border-radius: 5px; border: 1px solid var(--biz); color: var(--biz); }
+
+/* Nút đổi ngôn ngữ EN / VI */
+.lang-switch { display: inline-flex; border: 1px solid #24478a; border-radius: 8px; overflow: hidden; flex: none; }
+.lang-switch button { background: transparent; color: var(--muted); border: 0; padding: 4px 9px; font: 600 11px var(--mono); letter-spacing: .06em; cursor: pointer; }
+.lang-switch button.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent-2); }
+.lang-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

@@ -6,6 +6,7 @@ import { getRepoRow, refreshRepo } from "@/lib/code/repo";
 import * as gh from "@/lib/github";
 import { body, HttpError, route } from "@/lib/http";
 import { listProjects } from "@/lib/vercel";
+import { getT } from "@/lib/i18n/server";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -17,7 +18,9 @@ export const GET = route<Ctx>(async (_req, { params }) => {
   try {
     r = await refreshRepo(r);
   } catch (e) {
-    warning = `Không làm mới được từ GitHub: ${(e as Error).message}`;
+    const { t } = await getT();
+    const msg = e instanceof HttpError ? t(e.message, e.vars) : (e as Error).message;
+    warning = t("Không làm mới được từ GitHub: {msg}", { msg });
   }
   const [commits, ailab, drafts] = await Promise.all([
     gh.listCommits(r.fullName, r.defaultBranch, 10).catch(() => []),

@@ -12,6 +12,7 @@ import { lazyTick, runDue, submitFacebook, syncContentStatus } from "@/lib/publi
 import { TT_MAX_BYTES } from "@/lib/publish/tiktok";
 import { esc, notify } from "@/lib/telegram";
 import { fmtVN } from "@/lib/tz";
+import { getT } from "@/lib/i18n/server";
 
 type Ctx = { params: Promise<{ id: string }> };
 const P = schema.publications;
@@ -31,8 +32,9 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     c.approvedVersionId ? db.select({ body: schema.contentVersions.body }).from(schema.contentVersions).where(eq(schema.contentVersions.id, c.approvedVersionId)) : Promise.resolve([]),
   ]);
   const names = new Map(accounts.map((a) => [a.id, a.name]));
+  const { t } = await getT();
   return {
-    publications: pubs.map((p) => ({ ...p, accountName: p.accountId ? names.get(p.accountId) ?? "(tài khoản đang tắt)" : p.platform === "tiktok" && p.mode === "manual" ? "TikTok (đăng tay)" : "(tài khoản đã gỡ)" })),
+    publications: pubs.map((p) => ({ ...p, accountName: p.accountId ? names.get(p.accountId) ?? t("(tài khoản đang tắt)") : p.platform === "tiktok" && p.mode === "manual" ? t("TikTok (đăng tay)") : t("(tài khoản đã gỡ)") })),
     accounts,
     suggestedCaption: approved[0] ? extractCaption(approved[0].body) : "",
     can: { schedule: canSchedule(user) && PUBLISHABLE.includes(c.status) },
@@ -72,11 +74,11 @@ export const POST = route<Ctx>(async (req, { params }) => {
     if (t.platform === "tiktok" && t.mode === "manual" && !t.accountId) return { ...t, acc: null };
     const acc = accs.find((a) => a.id === t.accountId);
     if (!acc || !acc.active) throw new HttpError(400, "Tài khoản không tồn tại hoặc đang tắt");
-    if (acc.status === "error") throw new HttpError(409, `${acc.name} đang mất kết nối. Kết nối lại trong Cài đặt → Kết nối.`);
+    if (acc.status === "error") throw new HttpError(409, "{name} đang mất kết nối. Kết nối lại trong Cài đặt → Kết nối.", undefined, { name: acc.name });
     if (acc.platform !== t.platform) throw new HttpError(400, "Sai nền tảng");
     const mode = acc.platform === "facebook" ? "auto" : t.mode === "manual" ? "manual" : "inbox";
     if (acc.platform === "facebook" && when.getTime() - now.getTime() > FB_MAX_SCHEDULE_MS) throw new HttpError(400, "Facebook chỉ cho hẹn giờ tối đa khoảng 30 ngày");
-    if (caption.length > CAPTION_MAX[acc.platform]) throw new HttpError(400, `Caption dài quá giới hạn ${acc.platform === "tiktok" ? "TikTok (2.200 ký tự)" : "Facebook"}`);
+    if (caption.length > CAPTION_MAX[acc.platform]) throw new HttpError(400, "Caption dài quá giới hạn {platform}", undefined, { platform: acc.platform === "tiktok" ? "TikTok (2.200 ký tự)" : "Facebook" });
     if (mode === "inbox" && !video) throw new HttpError(400, "Gửi vào TikTok cần chọn một video");
     if (mode === "inbox" && video && video.size > TT_MAX_BYTES) throw new HttpError(400, "Video quá lớn để gửi qua AILAB, hãy chọn đăng tay cho TikTok");
     return { ...t, mode, acc };

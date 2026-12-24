@@ -21,7 +21,7 @@ export const POST = route<{ params: Promise<{ id: string }> }>(async (req, { par
   if (c.undoneBy) throw new HttpError(409, "Commit này đã được hoàn tác");
   if (!c.parentSha) throw new HttpError(400, "Không biết trạng thái trước commit này");
   const r = await getRepoRow(c.repoId);
-  if (r.protected) throw new HttpError(409, `Nhánh ${r.defaultBranch} đang bật bảo vệ nên không commit được.`, "protected");
+  if (r.protected) throw new HttpError(409, "Nhánh {branch} đang bật bảo vệ nên không commit được.", "protected", { branch: r.defaultBranch });
   const b = await body(req);
 
   const now = await readFile(r.fullName, c.path, c.branch);

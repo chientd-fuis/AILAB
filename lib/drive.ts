@@ -87,7 +87,7 @@ export async function completeOAuth(code: string) {
     }),
   });
   const tok = await res.json();
-  if (!res.ok || !tok.refresh_token) throw new HttpError(400, `Google từ chối kết nối: ${tok.error_description || tok.error || "không có refresh token"}`);
+  if (!res.ok || !tok.refresh_token) throw new HttpError(400, "Google từ chối kết nối: {reason}", undefined, { reason: tok.error_description || tok.error || "không có refresh token" });
   let email: string | null = null;
   try {
     email = JSON.parse(Buffer.from(String(tok.id_token).split(".")[1], "base64url").toString()).email ?? null;
@@ -106,7 +106,7 @@ async function ensureFolder(token: string) {
     body: JSON.stringify({ name, mimeType: "application/vnd.google-apps.folder" }),
   });
   const j = await res.json();
-  if (!res.ok) throw new HttpError(502, `Không tạo được thư mục trên Drive: ${j.error?.message}`);
+  if (!res.ok) throw new HttpError(502, "Không tạo được thư mục trên Drive: {msg}", undefined, { msg: String(j.error?.message) });
   return j.id as string;
 }
 
@@ -144,7 +144,7 @@ async function accessToken(): Promise<{ token: string; folderId: string }> {
 export function checkUpload(mimeType: string, size: number) {
   const max = ALLOWED_TYPES[mimeType];
   if (!max) throw new HttpError(400, "Chỉ nhận ảnh JPG/PNG/WebP hoặc video MP4/MOV/WebM");
-  if (!(size > 0) || size > max) throw new HttpError(400, `File quá lớn (tối đa ${Math.round(max / 1024 / 1024)} MB)`);
+  if (!(size > 0) || size > max) throw new HttpError(400, "File quá lớn (tối đa {mb} MB)", undefined, { mb: Math.round(max / 1024 / 1024) });
 }
 
 /** Tạo phiên upload; trình duyệt PUT file thẳng lên uploadUrl (không đi qua Vercel). */

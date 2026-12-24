@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import { api } from "@/lib/client";
+import { LangSwitch, useT } from "./I18n";
 
 type Props = {
   user: { name: string; role: "owner" | "member" };
@@ -25,6 +26,7 @@ const Icon = ({ d }: { d: React.ReactNode }) => (
 export default function Nav({ user, spend }: Props) {
   const path = usePathname();
   const router = useRouter();
+  const { t } = useT();
   const owner = user.role === "owner";
   const on = (href: string) => (href === "/" ? path === "/" : path.startsWith(href)) ? "on" : "";
   const pct = spend?.limit ? Math.min(100, Math.round((spend.month / spend.limit) * 100)) : null;
@@ -38,8 +40,8 @@ export default function Nav({ user, spend }: Props) {
   }
 
   const tabs = owner
-    ? [["/", "Tổng quan", I.home], ["/creator", "Creator", I.spark], ["/chat", "Chat", I.chat], ["/code", "Code", I.code], ["/settings", "Cài đặt", I.gear]]
-    : [["/creator", "Creator", I.spark], ["/creator/calendar", "Lịch đăng", I.clock], ["/settings", "Tài khoản", I.gear]];
+    ? [["/", t("Tổng quan"), I.home], ["/creator", "Creator", I.spark], ["/chat", "Chat", I.chat], ["/code", "Code", I.code], ["/settings", t("Cài đặt"), I.gear]]
+    : [["/creator", "Creator", I.spark], ["/creator/calendar", t("Lịch đăng"), I.clock], ["/settings", t("Tài khoản"), I.gear]];
   const tabOn = (href: string) => {
     if (href === "/") return path === "/";
     if (!owner && href === "/creator") return path.startsWith("/creator") && !path.startsWith("/creator/calendar");
@@ -56,24 +58,25 @@ export default function Nav({ user, spend }: Props) {
           ${spend.month.toFixed(2)}{spend.limit != null ? ` / $${spend.limit}` : ""}
         </span>
       )}
-      <button className="avatar" style={owner && spend ? undefined : { marginLeft: "auto" }} aria-label="Tài khoản" aria-expanded={sheet} onClick={() => setSheet((v) => !v)}>
+      <button className="avatar" style={owner && spend ? undefined : { marginLeft: "auto" }} aria-label={t("Tài khoản")} aria-expanded={sheet} onClick={() => setSheet((v) => !v)}>
         {user.name.slice(0, 1).toUpperCase()}
       </button>
     </header>
     {sheet && (
       <div className="msheet-bg" onClick={() => setSheet(false)}>
-        <div className="card msheet" role="dialog" aria-label="Tài khoản" onClick={(e) => e.stopPropagation()}>
+        <div className="card msheet" role="dialog" aria-label={t("Tài khoản")} onClick={(e) => e.stopPropagation()}>
           <div className="row">
-            <div className="stack" style={{ gap: 0, flex: 1 }}><b>{user.name}</b><span className="muted" style={{ fontSize: 12 }}>{owner ? "Chủ" : "Thành viên"}</span></div>
-            <button className="btn sm" onClick={logout}>Thoát</button>
+            <div className="stack" style={{ gap: 0, flex: 1 }}><b>{user.name}</b><span className="muted" style={{ fontSize: 12 }}>{owner ? t("Chủ") : t("Thành viên")}</span></div>
+            <button className="btn sm" onClick={logout}>{t("Thoát")}</button>
           </div>
-          {owner && <Link className="btn" href="/creator/calendar">Lịch đăng</Link>}
-          {owner && <Link className="btn" href="/code/paste">Dán code</Link>}
-          {owner && <span className="muted" style={{ fontSize: 12 }}>Schedule (quản lý công việc): sắp có</span>}
+          <div className="row between"><span className="muted" style={{ fontSize: 12 }}>{t("Ngôn ngữ")}</span><LangSwitch /></div>
+          {owner && <Link className="btn" href="/creator/calendar">{t("Lịch đăng")}</Link>}
+          {owner && <Link className="btn" href="/code/paste">{t("Dán code")}</Link>}
+          {owner && <span className="muted" style={{ fontSize: 12 }}>{t("Schedule (quản lý công việc): sắp có")}</span>}
         </div>
       </div>
     )}
-    <nav className="mbar" aria-label="Điều hướng (điện thoại)">
+    <nav className="mbar" aria-label={t("Điều hướng (điện thoại)")}>
       {tabs.map(([href, label, icon]) => (
         <Link key={href as string} href={href as string} className={tabOn(href as string) ? "on" : ""} aria-current={tabOn(href as string) ? "page" : undefined}>
           <Icon d={icon} /><span>{label as string}</span>
@@ -81,23 +84,23 @@ export default function Nav({ user, spend }: Props) {
       ))}
     </nav>
 
-    <nav className="nav" aria-label="Điều hướng chính">
+    <nav className="nav" aria-label={t("Điều hướng chính")}>
       <div className="logo"><Logo />AILAB</div>
       <span className="sec">WORKSPACE</span>
-      {owner && <Link className={on("/")} href="/"><Icon d={I.home} />Tổng quan</Link>}
+      {owner && <Link className={on("/")} href="/"><Icon d={I.home} />{t("Tổng quan")}</Link>}
       <Link className={on("/creator")} href="/creator"><Icon d={I.spark} />AI Creator</Link>
       {owner && <Link className={on("/code")} href="/code"><Icon d={I.code} />Code</Link>}
-      {owner && <span className="soon"><Icon d={I.clock} />Schedule<span className="badge" style={{ marginLeft: "auto" }}>SẮP CÓ</span></span>}
-      <span className="sec">HỆ THỐNG</span>
-      <Link className={on("/settings")} href="/settings"><Icon d={I.gear} />{owner ? "Cài đặt chung" : "Tài khoản"}</Link>
+      {owner && <span className="soon"><Icon d={I.clock} />Schedule<span className="badge" style={{ marginLeft: "auto" }}>{t("SẮP CÓ")}</span></span>}
+      <span className="sec">{t("HỆ THỐNG")}</span>
+      <Link className={on("/settings")} href="/settings"><Icon d={I.gear} />{owner ? t("Cài đặt chung") : t("Tài khoản")}</Link>
       <div className="foot">
         {owner && spend && (
           <div className="card" style={{ padding: 14, gap: 8 }}>
             <div className="row between mono" style={{ fontSize: 11, color: "var(--muted)" }}>
-              <span>CHI PHÍ AI · THÁNG</span>{pct != null && <span style={{ color: "var(--accent-2)" }}>{pct}%</span>}
+              <span>{t("CHI PHÍ AI · THÁNG")}</span>{pct != null && <span style={{ color: "var(--accent-2)" }}>{pct}%</span>}
             </div>
             {pct != null && <div className={`bar ${pct >= 100 ? "bad" : pct >= 80 ? "warn" : ""}`}><div style={{ width: `${pct}%` }} /></div>}
-            <div style={{ fontSize: 13 }}>${spend.month.toFixed(2)} <span className="muted">/ {spend.limit != null ? `$${spend.limit}` : "không giới hạn"}</span></div>
+            <div style={{ fontSize: 13 }}>${spend.month.toFixed(2)} <span className="muted">/ {spend.limit != null ? `$${spend.limit}` : t("không giới hạn")}</span></div>
           </div>
         )}
         <div className="row" style={{ padding: "6px 8px 0" }}>
@@ -106,10 +109,11 @@ export default function Nav({ user, spend }: Props) {
           </div>
           <div className="stack" style={{ gap: 0, flex: 1, minWidth: 0 }}>
             <span style={{ fontWeight: 600 }}>{user.name}</span>
-            <span className="muted" style={{ fontSize: 12 }}>{owner ? "Chủ" : "Thành viên"}</span>
+            <span className="muted" style={{ fontSize: 12 }}>{owner ? t("Chủ") : t("Thành viên")}</span>
           </div>
-          <button className="btn sm" onClick={logout} aria-label="Đăng xuất">Thoát</button>
+          <button className="btn sm" onClick={logout} aria-label={t("Đăng xuất")}>{t("Thoát")}</button>
         </div>
+        <div className="row between" style={{ padding: "0 8px" }}><span className="muted mono" style={{ fontSize: 11 }}>{t("Ngôn ngữ")}</span><LangSwitch /></div>
       </div>
     </nav>
     </>

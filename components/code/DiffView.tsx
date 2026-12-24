@@ -1,6 +1,7 @@
 "use client";
 import { diffLines } from "diff";
 import { Fragment, useMemo, useState } from "react";
+import { useT } from "@/components/I18n";
 import { highlightLines, langForPath } from "./hl";
 
 type Row = { kind: "add" | "del" | "ctx"; a: number | null; b: number | null; html: string };
@@ -8,6 +9,7 @@ const CONTEXT = 3;
 
 /** Diff dạng gộp (unified), có số dòng cũ/mới, tô màu, thu gọn phần không đổi. */
 export default function DiffView({ before, after, path }: { before: string; after: string; path: string }) {
+  const { t } = useT();
   const [expand, setExpand] = useState<Set<number>>(new Set());
   const { rows, adds, dels } = useMemo(() => {
     const lang = langForPath(path);
@@ -35,7 +37,7 @@ export default function DiffView({ before, after, path }: { before: string; afte
     return s;
   }, [rows]);
 
-  if (!adds && !dels) return <div className="notice">Không có thay đổi nào so với bản hiện tại.</div>;
+  if (!adds && !dels) return <div className="notice">{t("Không có thay đổi nào so với bản hiện tại.")}</div>;
 
   const out: React.ReactNode[] = [];
   let i = 0;
@@ -58,7 +60,7 @@ export default function DiffView({ before, after, path }: { before: string; afte
         <tr key={`g${start}`} className="gap">
           <td colSpan={4}>
             <button className="btn sm" onClick={() => setExpand((e) => { const x = new Set(e); for (let k = start; k < start + n; k++) x.add(k); return x; })}>
-              Hiện {n} dòng không đổi
+              {t("Hiện {n} dòng không đổi", { n })}
             </button>
           </td>
         </tr>
@@ -67,8 +69,8 @@ export default function DiffView({ before, after, path }: { before: string; afte
   }
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="diffstat"><span className="a">+{adds}</span> <span className="d">−{dels}</span> <span className="muted">dòng · {path}</span></div>
-      <div className="code" role="region" aria-label={`Thay đổi ở ${path}`}><table><tbody>{out.map((x, k) => <Fragment key={k}>{x}</Fragment>)}</tbody></table></div>
+      <div className="diffstat"><span className="a">+{adds}</span> <span className="d">−{dels}</span> <span className="muted">{t("dòng")} · {path}</span></div>
+      <div className="code" role="region" aria-label={t("Thay đổi ở {path}", { path })}><table><tbody>{out.map((x, k) => <Fragment key={k}>{x}</Fragment>)}</tbody></table></div>
     </div>
   );
 }

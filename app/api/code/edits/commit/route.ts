@@ -24,8 +24,8 @@ export const POST = route(async (req) => {
   if (new Set(edits.map((e) => e.path)).size !== edits.length) throw new HttpError(400, "Có hai bản nháp cho cùng một file");
   const r = await getRepoRow(edits[0].repoId);
   const shortName = r.fullName.split("/")[1];
-  if (String(b.confirm ?? "").trim() !== shortName) throw new HttpError(400, `Gõ đúng tên repo "${shortName}" để xác nhận`, "confirm");
-  if (r.protected) throw new HttpError(409, `Nhánh ${r.defaultBranch} đang bật bảo vệ trên GitHub nên không commit thẳng được.`, "protected");
+  if (String(b.confirm ?? "").trim() !== shortName) throw new HttpError(400, "Gõ đúng tên repo \"{name}\" để xác nhận", "confirm", { name: shortName });
+  if (r.protected) throw new HttpError(409, "Nhánh {branch} đang bật bảo vệ trên GitHub nên không commit thẳng được.", "protected", { branch: r.defaultBranch });
 
   const ask = edits[0].instruction;
   const title = (typeof b.message === "string" && b.message.trim() ? b.message.trim() : `AILAB: ${ask.split("\n")[0]}`).slice(0, 120);

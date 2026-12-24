@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, apiStep, errMsg } from "@/lib/client";
+import { useT } from "@/components/I18n";
 
 const ROWS: { key: string; label: string; phase: string }[] = [
   { key: "anthropic", label: "Claude API key", phase: "GĐ1" },
@@ -26,6 +27,7 @@ const DRIVE_MSG: Record<string, [string, string]> = {
 };
 
 function DriveCard() {
+  const { t } = useT();
   const [s, setS] = useState<{ mode: string; connected: boolean; email: string | null; configured: boolean; quota: { used: number; limit: number | null } | null } | null>(null);
   const [err, setErr] = useState("");
   // Đọc query sau khi mount để HTML server và client khớp nhau
@@ -43,7 +45,7 @@ function DriveCard() {
     } catch (e) { setErr(errMsg(e)); }
   }
   async function disconnect() {
-    if (!confirm("Ngắt kết nối Google Drive? File đã lưu vẫn còn trên Drive.")) return;
+    if (!confirm(t("Ngắt kết nối Google Drive? File đã lưu vẫn còn trên Drive."))) return;
     try { await apiStep("/api/settings/drive", { method: "DELETE" }); load(); } catch (e) { setErr(errMsg(e)); }
   }
   const gb = (n: number) => (n / 1024 ** 3).toFixed(1);
@@ -51,27 +53,27 @@ function DriveCard() {
 
   return (
     <section className="card">
-      <h2>Google Drive · lưu ảnh, video</h2>
-      {flag && DRIVE_MSG[flag] && <div className={DRIVE_MSG[flag][0]}>{DRIVE_MSG[flag][1]}</div>}
-      {!s ? <span className="muted">Đang tải…</span> : s.mode === "mock" ? (
-        <div className="notice">Đang chạy chế độ giả lập (DRIVE_MOCK=1): file lưu trên máy chủ, không lên Google Drive. Chỉ dùng để thử.</div>
+      <h2>{t("Google Drive · lưu ảnh, video")}</h2>
+      {flag && DRIVE_MSG[flag] && <div className={DRIVE_MSG[flag][0]}>{t(DRIVE_MSG[flag][1])}</div>}
+      {!s ? <span className="muted">{t("Đang tải…")}</span> : s.mode === "mock" ? (
+        <div className="notice">{t("Đang chạy chế độ giả lập (DRIVE_MOCK=1): file lưu trên máy chủ, không lên Google Drive. Chỉ dùng để thử.")}</div>
       ) : s.connected ? (
         <>
-          <span className="badge ok" style={{ alignSelf: "flex-start" }}>ĐÃ KẾT NỐI · {s.email ?? "Google"}</span>
+          <span className="badge ok" style={{ alignSelf: "flex-start" }}>{t("ĐÃ KẾT NỐI · {email}", { email: s.email ?? "Google" })}</span>
           {s.quota && (
             <div className="stack" style={{ gap: 6 }}>
-              <div className="row between" style={{ fontSize: 14 }}><span>Dung lượng Drive</span><span className="mono">{gb(s.quota.used)} / {s.quota.limit ? gb(s.quota.limit) : "∞"} GB</span></div>
+              <div className="row between" style={{ fontSize: 14 }}><span>{t("Dung lượng Drive")}</span><span className="mono">{gb(s.quota.used)} / {s.quota.limit ? gb(s.quota.limit) : "∞"} GB</span></div>
               {pct != null && <div className={`bar ${pct >= 90 ? "bad" : pct >= 80 ? "warn" : ""}`}><div style={{ width: `${pct}%` }} /></div>}
-              {pct != null && pct >= 80 && <span style={{ color: "var(--warn)", fontSize: 13 }}>Drive sắp đầy. Dọn file cũ hoặc nâng gói Google One.</span>}
+              {pct != null && pct >= 80 && <span style={{ color: "var(--warn)", fontSize: 13 }}>{t("Drive sắp đầy. Dọn file cũ hoặc nâng gói Google One.")}</span>}
             </div>
           )}
-          <button className="btn danger sm" style={{ alignSelf: "flex-start" }} onClick={disconnect}>Ngắt kết nối</button>
+          <button className="btn danger sm" style={{ alignSelf: "flex-start" }} onClick={disconnect}>{t("Ngắt kết nối")}</button>
         </>
       ) : (
         <>
-          <p className="muted" style={{ margin: 0 }}>AILAB chỉ truy cập các file do chính nó tạo trong thư mục AILAB trên Drive của bạn.</p>
-          <button className="btn primary" style={{ alignSelf: "flex-start" }} disabled={!s.configured} onClick={connect}>Kết nối Google Drive</button>
-          {!s.configured && <span className="muted" style={{ fontSize: 13 }}>Cần đặt GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trước (README mục 7).</span>}
+          <p className="muted" style={{ margin: 0 }}>{t("AILAB chỉ truy cập các file do chính nó tạo trong thư mục AILAB trên Drive của bạn.")}</p>
+          <button className="btn primary" style={{ alignSelf: "flex-start" }} disabled={!s.configured} onClick={connect}>{t("Kết nối Google Drive")}</button>
+          {!s.configured && <span className="muted" style={{ fontSize: 13 }}>{t("Cần đặt GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trước (README mục 7).")}</span>}
         </>
       )}
       {err && <div className="error">{err}</div>}
@@ -90,6 +92,7 @@ const PLAT_MSG: Record<string, [string, string]> = {
 type PAcc = { id: string; platform: "facebook" | "tiktok"; name: string; active: boolean; status: string; lastError?: string | null };
 
 function PlatformsCard() {
+  const { t } = useT();
   const [d, setD] = useState<{ accounts: PAcc[]; config: { facebook: boolean; tiktok: boolean; qstash: boolean; cron: boolean; mock: boolean } } | null>(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState<URLSearchParams | null>(null);
@@ -107,37 +110,37 @@ function PlatformsCard() {
     try { await api(`/api/platforms/${a.id}`, { method: "PATCH", json: { active: !a.active } }); load(); } catch (e) { setErr(errMsg(e)); }
   }
   async function remove(a: PAcc) {
-    if (!confirm(`Gỡ ${a.name}? Các bài chưa đăng của tài khoản này sẽ bị huỷ.`)) return;
+    if (!confirm(t("Gỡ {name}? Các bài chưa đăng của tài khoản này sẽ bị huỷ.", { name: a.name }))) return;
     try { await apiStep(`/api/platforms/${a.id}`, { method: "DELETE" }); load(); } catch (e) { setErr(errMsg(e)); }
   }
   const list = (p: "facebook" | "tiktok") => d?.accounts.filter((a) => a.platform === p) ?? [];
   const row = (a: PAcc) => (
     <tr key={a.id}>
       <td>{a.name}</td>
-      <td>{a.status === "error" ? <span className="badge bad" title={a.lastError ?? ""}>mất kết nối</span> : <span className="badge ok">ổn</span>}</td>
-      <td><label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={a.active} onChange={() => toggle(a)} /> Dùng khi đăng</label></td>
-      <td><button className="btn sm danger" onClick={() => remove(a)}>Gỡ</button></td>
+      <td>{a.status === "error" ? <span className="badge bad" title={a.lastError ?? ""}>{t("mất kết nối")}</span> : <span className="badge ok">{t("ổn")}</span>}</td>
+      <td><label className="row" style={{ fontSize: 13 }}><input type="checkbox" checked={a.active} onChange={() => toggle(a)} /> {t("Dùng khi đăng")}</label></td>
+      <td><button className="btn sm danger" onClick={() => remove(a)}>{t("Gỡ")}</button></td>
     </tr>
   );
   return (
     <section className="card">
-      <h2>Nền tảng đăng bài</h2>
-      {d?.config.mock && <div className="notice">Đang chạy giả lập (PUBLISH_MOCK=1): không đăng lên Facebook/TikTok thật.</div>}
-      {fb && PLAT_MSG[fb] && <div className={PLAT_MSG[fb][0]}>Facebook: {PLAT_MSG[fb][1]}{fb === "ok" && q?.get("n") ? ` (${q.get("n")} Fanpage)` : ""}</div>}
-      {tt && PLAT_MSG[tt] && <div className={PLAT_MSG[tt][0]}>TikTok: {PLAT_MSG[tt][1]}</div>}
+      <h2>{t("Nền tảng đăng bài")}</h2>
+      {d?.config.mock && <div className="notice">{t("Đang chạy giả lập (PUBLISH_MOCK=1): không đăng lên Facebook/TikTok thật.")}</div>}
+      {fb && PLAT_MSG[fb] && <div className={PLAT_MSG[fb][0]}>Facebook: {t(PLAT_MSG[fb][1])}{fb === "ok" && q?.get("n") ? ` (${q.get("n")} Fanpage)` : ""}</div>}
+      {tt && PLAT_MSG[tt] && <div className={PLAT_MSG[tt][0]}>TikTok: {t(PLAT_MSG[tt][1])}</div>}
       {err && <div className="error">{err}</div>}
-      {!d ? <span className="muted">Đang tải…</span> : (
+      {!d ? <span className="muted">{t("Đang tải…")}</span> : (
         <>
-          <div className="row between"><b>Facebook Fanpage</b><button className="btn sm primary" disabled={!d.config.facebook} onClick={() => connect("facebook")}>{list("facebook").length ? "Kết nối lại / thêm Page" : "Kết nối Facebook"}</button></div>
-          {!d.config.facebook && <span className="muted" style={{ fontSize: 13 }}>Cần META_APP_ID và META_APP_SECRET (README mục 13).</span>}
+          <div className="row between"><b>Facebook Fanpage</b><button className="btn sm primary" disabled={!d.config.facebook} onClick={() => connect("facebook")}>{list("facebook").length ? t("Kết nối lại / thêm Page") : t("Kết nối Facebook")}</button></div>
+          {!d.config.facebook && <span className="muted" style={{ fontSize: 13 }}>{t("Cần META_APP_ID và META_APP_SECRET (README mục 13).")}</span>}
           {list("facebook").length > 0 && <div className="scroll-x"><table className="t"><tbody>{list("facebook").map(row)}</tbody></table></div>}
-          <div className="row between" style={{ marginTop: 8 }}><b>TikTok</b><button className="btn sm primary" disabled={!d.config.tiktok} onClick={() => connect("tiktok")}>{list("tiktok").length ? "Kết nối lại" : "Kết nối TikTok"}</button></div>
-          <span className="muted" style={{ fontSize: 13 }}>{d.config.tiktok ? "AILAB gửi video vào hộp thư TikTok làm bản nháp; bạn bấm đăng trong app." : "Chưa đặt TIKTOK_CLIENT_KEY/SECRET. Vẫn dùng được chế độ nhắc đăng tay."}</span>
+          <div className="row between" style={{ marginTop: 8 }}><b>TikTok</b><button className="btn sm primary" disabled={!d.config.tiktok} onClick={() => connect("tiktok")}>{list("tiktok").length ? t("Kết nối lại") : t("Kết nối TikTok")}</button></div>
+          <span className="muted" style={{ fontSize: 13 }}>{d.config.tiktok ? t("AILAB gửi video vào hộp thư TikTok làm bản nháp; bạn bấm đăng trong app.") : t("Chưa đặt TIKTOK_CLIENT_KEY/SECRET. Vẫn dùng được chế độ nhắc đăng tay.")}</span>
           {list("tiktok").length > 0 && <div className="scroll-x"><table className="t"><tbody>{list("tiktok").map(row)}</tbody></table></div>}
           <div className="row" style={{ gap: 8, marginTop: 8, fontSize: 13 }}>
-            <span className={`badge ${d.config.qstash ? "ok" : "warn"}`}>QStash {d.config.qstash ? "bật" : "chưa đặt"}</span>
-            <span className={`badge ${d.config.cron ? "ok" : "warn"}`}>Cron dự phòng {d.config.cron ? "bật" : "chưa đặt"}</span>
-            <span className="muted">Facebook tự đăng đúng giờ. Nhắc TikTok đúng giờ cần QStash; thiếu QStash thì nhắc khi có người mở AILAB hoặc lúc 0h.</span>
+            <span className={`badge ${d.config.qstash ? "ok" : "warn"}`}>QStash {d.config.qstash ? t("bật") : t("chưa đặt")}</span>
+            <span className={`badge ${d.config.cron ? "ok" : "warn"}`}>{t("Cron dự phòng")} {d.config.cron ? t("bật") : t("chưa đặt")}</span>
+            <span className="muted">{t("Facebook tự đăng đúng giờ. Nhắc TikTok đúng giờ cần QStash; thiếu QStash thì nhắc khi có người mở AILAB hoặc lúc 0h.")}</span>
           </div>
         </>
       )}
@@ -154,6 +157,7 @@ type WStatus = {
 const JOB_LABEL: Record<string, [string, string]> = { queued: ["đang chờ", "warn"], running: ["đang chạy", "warn"], done: ["xong", "ok"], failed: ["lỗi", "bad"], canceled: ["huỷ", ""] };
 
 function WorkerCard() {
+  const { t } = useT();
   const [s, setS] = useState<WStatus | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [test, setTest] = useState<string>("");
@@ -167,76 +171,77 @@ function WorkerCard() {
     try { await fn(); await load(); } catch (e) { setErr(errMsg(e)); } finally { setBusy(null); }
   }
   const newToken = () => run("token", async () => {
-    if (s?.installed && !confirm("Tạo token mới sẽ làm máy đang cài ngừng nhận việc cho tới khi bạn chạy lại install.ps1 với token mới. Tiếp tục?")) return;
+    if (s?.installed && !confirm(t("Tạo token mới sẽ làm máy đang cài ngừng nhận việc cho tới khi bạn chạy lại install.ps1 với token mới. Tiếp tục?"))) return;
     const r = await apiStep("/api/settings/worker", { method: "POST", json: { action: "token", name: "Máy Windows" } });
     setToken(r.token);
   });
   const setMode = (mode: "api" | "worker") => run("mode", () => apiStep("/api/settings/worker", { method: "POST", json: { action: "mode", mode } }));
-  const revoke = () => confirm("Thu hồi token? Máy tại nhà sẽ ngừng nhận việc và AILAB quay về dùng API key.") && run("revoke", async () => { await apiStep("/api/settings/worker", { method: "DELETE" }); setToken(null); });
-  const runTest = () => run("test", async () => { setTest(""); const r = await api("/api/settings/worker", { method: "POST", json: { action: "test" } }); setTest(`Máy tại nhà trả lời “${r.text.trim().slice(0, 40)}” sau ${(r.ms / 1000).toFixed(1)} giây.`); });
+  const revoke = () => confirm(t("Thu hồi token? Máy tại nhà sẽ ngừng nhận việc và AILAB quay về dùng API key.")) && run("revoke", async () => { await apiStep("/api/settings/worker", { method: "DELETE" }); setToken(null); });
+  const runTest = () => run("test", async () => { setTest(""); const r = await api("/api/settings/worker", { method: "POST", json: { action: "test" } }); setTest(t("Máy tại nhà trả lời “{text}” sau {s} giây.", { text: r.text.trim().slice(0, 40), s: (r.ms / 1000).toFixed(1) })); });
 
   const seenAgo = s?.seen ? Math.round((Date.now() - new Date(s.seen.at).getTime()) / 60000) : null;
   const cmd = token && s ? `powershell -ExecutionPolicy Bypass -File .\\worker\\install.ps1 -Url ${s.appUrl} -Token ${token}` : "";
+  const adminNote = t("Bấm chuột phải PowerShell → {admin}, cd tới thư mục mã nguồn AILAB rồi chạy (sẽ hỏi mật khẩu Windows một lần):").split("{admin}");
 
   return (
     <section className="card">
-      <h2>Máy chạy AI tại nhà (gói Claude Pro/Max)</h2>
+      <h2>{t("Máy chạy AI tại nhà (gói Claude Pro/Max)")}</h2>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-        AILAB xếp việc AI vào hàng đợi; máy Windows của bạn (Claude Code đã đăng nhập gói subscription) nhận việc, chạy rồi gửi kết quả về. Không tốn tiền API, nhưng máy phải bật và tính vào giới hạn lượt của gói.
+        {t("AILAB xếp việc AI vào hàng đợi; máy Windows của bạn (Claude Code đã đăng nhập gói subscription) nhận việc, chạy rồi gửi kết quả về. Không tốn tiền API, nhưng máy phải bật và tính vào giới hạn lượt của gói.")}
       </p>
       {err && <div className="error" role="alert">{err}</div>}
-      {!s ? <span className="muted">Đang tải…</span> : (
+      {!s ? <span className="muted">{t("Đang tải…")}</span> : (
         <>
           <div className="row" style={{ gap: 8 }}>
-            <span className="muted" style={{ fontSize: 14 }}>AI đang chạy bằng:</span>
-            <div className="vtabs" role="radiogroup" aria-label="Nguồn AI">
+            <span className="muted" style={{ fontSize: 14 }}>{t("AI đang chạy bằng:")}</span>
+            <div className="vtabs" role="radiogroup" aria-label={t("Nguồn AI")}>
               <button role="radio" aria-checked={s.mode === "api"} className={s.mode === "api" ? "on" : ""} disabled={busy === "mode"} onClick={() => s.mode !== "api" && setMode("api")}>API key</button>
-              <button role="radio" aria-checked={s.mode === "worker"} className={s.mode === "worker" ? "on" : ""} disabled={busy === "mode" || !s.installed} onClick={() => s.mode !== "worker" && setMode("worker")}>Máy tại nhà</button>
+              <button role="radio" aria-checked={s.mode === "worker"} className={s.mode === "worker" ? "on" : ""} disabled={busy === "mode" || !s.installed} onClick={() => s.mode !== "worker" && setMode("worker")}>{t("Máy tại nhà")}</button>
             </div>
           </div>
           {s.mode === "worker" && (
             <div className="notice" style={{ fontSize: 13 }}>
-              Thành viên {s.apiKeyForMembers ? "dùng AI qua API key (tính tiền như cũ)" : "không dùng được AI ở chế độ này (gói Claude là của riêng bạn)"}. Chat AI trả lời cả câu một lần, không hiện từng chữ. Ảnh đính kèm chưa gửi được cho Claude.
+              {t("Thành viên {who}. Chat AI trả lời cả câu một lần, không hiện từng chữ. Ảnh đính kèm chưa gửi được cho Claude.", { who: s.apiKeyForMembers ? "dùng AI qua API key (tính tiền như cũ)" : "không dùng được AI ở chế độ này (gói Claude là của riêng bạn)" })}
             </div>
           )}
 
           <table className="t"><tbody>
-            <tr><td className="muted">Trạng thái</td><td>{!s.installed ? <span className="badge">chưa cài</span> : seenAgo === null ? <span className="badge warn">chưa thấy máy kết nối</span> : <span className={`badge ${seenAgo < 45 ? "ok" : "warn"}`}>thấy lần cuối {seenAgo < 1 ? "vừa xong" : `${seenAgo} phút trước`}</span>}</td></tr>
-            {s.seen?.host && <tr><td className="muted">Máy</td><td className="mono">{s.seen.host} · worker {s.seen.version ?? "?"} · {s.seen.claude || "claude ?"}</td></tr>}
-            <tr><td className="muted">7 ngày qua</td><td>{["done", "failed", "canceled"].map((k) => `${s.stats[k] ?? 0} ${JOB_LABEL[k][0]}`).join(" · ")}</td></tr>
+            <tr><td className="muted">{t("Trạng thái")}</td><td>{!s.installed ? <span className="badge">{t("chưa cài")}</span> : seenAgo === null ? <span className="badge warn">{t("chưa thấy máy kết nối")}</span> : <span className={`badge ${seenAgo < 45 ? "ok" : "warn"}`}>{t("thấy lần cuối {when}", { when: seenAgo < 1 ? "vừa xong" : t("{n} phút trước", { n: seenAgo }) })}</span>}</td></tr>
+            {s.seen?.host && <tr><td className="muted">{t("Máy")}</td><td className="mono">{s.seen.host} · worker {s.seen.version ?? "?"} · {s.seen.claude || "claude ?"}</td></tr>}
+            <tr><td className="muted">{t("7 ngày qua")}</td><td>{["done", "failed", "canceled"].map((k) => `${s.stats[k] ?? 0} ${t(JOB_LABEL[k][0])}`).join(" · ")}</td></tr>
           </tbody></table>
-          <span className="muted" style={{ fontSize: 12 }}>Máy chỉ báo “còn sống” mỗi 30 phút để database được nghỉ, nên “thấy lần cuối” có thể lệch. Bấm “Gửi việc thử” để kiểm tra thật.</span>
+          <span className="muted" style={{ fontSize: 12 }}>{t("Máy chỉ báo “còn sống” mỗi 30 phút để database được nghỉ, nên “thấy lần cuối” có thể lệch. Bấm “Gửi việc thử” để kiểm tra thật.")}</span>
 
           {token && (
             <div className="stack" style={{ gap: 8, padding: 12, border: "1px solid rgba(34,227,255,.5)", borderRadius: 10 }}>
-              <b style={{ fontSize: 14 }}>Token mới (chỉ hiện một lần)</b>
+              <b style={{ fontSize: 14 }}>{t("Token mới (chỉ hiện một lần)")}</b>
               <code className="mono" style={{ wordBreak: "break-all", fontSize: 12 }}>{token}</code>
               <span style={{ fontSize: 13 }}>
-                <b>Nên dùng:</b> chạy cả khi máy vừa khởi động mà chưa ai đăng nhập, và không cho máy ngủ khi cắm điện.
-                Bấm chuột phải PowerShell → <i>Run as administrator</i>, cd tới thư mục mã nguồn AILAB rồi chạy (sẽ hỏi mật khẩu Windows một lần):
+                <b>{t("Nên dùng:")}</b> {t("chạy cả khi máy vừa khởi động mà chưa ai đăng nhập, và không cho máy ngủ khi cắm điện.")}
+                {" "}{adminNote[0]}<i>Run as administrator</i>{adminNote[1]}
               </span>
               <pre className="logbox" style={{ margin: 0 }}>{cmd} -AtStartup -KeepAwake</pre>
-              <div className="row"><button className="btn sm primary" onClick={() => navigator.clipboard.writeText(`${cmd} -AtStartup -KeepAwake`)}>Copy lệnh này</button></div>
-              <span style={{ fontSize: 13 }}>Hoặc bản đơn giản (PowerShell thường, chỉ chạy khi bạn đã đăng nhập Windows):</span>
+              <div className="row"><button className="btn sm primary" onClick={() => navigator.clipboard.writeText(`${cmd} -AtStartup -KeepAwake`)}>{t("Copy lệnh này")}</button></div>
+              <span style={{ fontSize: 13 }}>{t("Hoặc bản đơn giản (PowerShell thường, chỉ chạy khi bạn đã đăng nhập Windows):")}</span>
               <pre className="logbox" style={{ margin: 0 }}>{cmd}</pre>
-              <div className="row"><button className="btn sm" onClick={() => navigator.clipboard.writeText(cmd)}>Copy lệnh</button><button className="btn sm" onClick={() => setToken(null)}>Đã lưu, ẩn đi</button></div>
+              <div className="row"><button className="btn sm" onClick={() => navigator.clipboard.writeText(cmd)}>{t("Copy lệnh")}</button><button className="btn sm" onClick={() => setToken(null)}>{t("Đã lưu, ẩn đi")}</button></div>
             </div>
           )}
 
           <div className="row">
-            <button className="btn primary" disabled={busy === "token"} onClick={newToken}>{s.installed ? "Tạo token mới" : "Cài máy tại nhà"}</button>
-            {s.installed && <button className="btn" disabled={busy === "test"} onClick={runTest}>{busy === "test" ? "Đang chờ máy trả lời…" : "Gửi việc thử"}</button>}
-            {s.installed && <button className="btn danger" disabled={busy === "revoke"} onClick={revoke}>Thu hồi</button>}
+            <button className="btn primary" disabled={busy === "token"} onClick={newToken}>{s.installed ? t("Tạo token mới") : t("Cài máy tại nhà")}</button>
+            {s.installed && <button className="btn" disabled={busy === "test"} onClick={runTest}>{busy === "test" ? t("Đang chờ máy trả lời…") : t("Gửi việc thử")}</button>}
+            {s.installed && <button className="btn danger" disabled={busy === "revoke"} onClick={revoke}>{t("Thu hồi")}</button>}
           </div>
           {test && <div className="success">{test}</div>}
 
           {s.recent.length > 0 && (
             <div className="scroll-x"><table className="t">
-              <thead><tr><th>VIỆC</th><th>MODEL</th><th>TRẠNG THÁI</th><th>THỜI GIAN</th></tr></thead>
+              <thead><tr><th>{t("VIỆC")}</th><th>MODEL</th><th>{t("TRẠNG THÁI")}</th><th>{t("THỜI GIAN")}</th></tr></thead>
               <tbody>{s.recent.map((j) => (
                 <tr key={j.id}>
                   <td className="mono" style={{ fontSize: 12 }}>{j.feature}</td><td className="mono" style={{ fontSize: 12 }}>{j.model}</td>
-                  <td><span className={`badge ${JOB_LABEL[j.status]?.[1] ?? ""}`} title={j.error ?? ""}>{JOB_LABEL[j.status]?.[0] ?? j.status}</span>{j.error && <div className="muted" style={{ fontSize: 12 }}>{j.error.slice(0, 120)}</div>}</td>
+                  <td><span className={`badge ${JOB_LABEL[j.status]?.[1] ?? ""}`} title={j.error ?? ""}>{JOB_LABEL[j.status] ? t(JOB_LABEL[j.status][0]) : j.status}</span>{j.error && <div className="muted" style={{ fontSize: 12 }}>{j.error.slice(0, 120)}</div>}</td>
                   <td className="mono" style={{ fontSize: 12 }}>{j.durationMs ? `${(j.durationMs / 1000).toFixed(1)}s` : "—"}</td>
                 </tr>
               ))}</tbody>
@@ -249,6 +254,7 @@ function WorkerCard() {
 }
 
 export default function ConnectTab({ env }: { env: Record<string, boolean> }) {
+  const { t } = useT();
   const [res, setRes] = useState<{ group: boolean; owner: boolean } | null>(null);
   const [err, setErr] = useState("");
 
@@ -259,14 +265,14 @@ export default function ConnectTab({ env }: { env: Record<string, boolean> }) {
 
   return (
     <div className="stack" style={{ gap: 16 }}>
-      {env.ownerPasswordLeft && <div className="notice">OWNER_PASSWORD đang nằm trong biến môi trường của app. App không cần biến này (chỉ dùng khi chạy db:migrate), hãy xoá nó và deploy lại.</div>}
+      {env.ownerPasswordLeft && <div className="notice">{t("OWNER_PASSWORD đang nằm trong biến môi trường của app. App không cần biến này (chỉ dùng khi chạy db:migrate), hãy xoá nó và deploy lại.")}</div>}
       <section className="card">
-        <h2>Trạng thái biến môi trường</h2>
-        <p className="muted" style={{ margin: 0 }}>Key chỉ nằm trên server; trang này chỉ cho biết đã đặt hay chưa. Hướng dẫn lấy key: README.md.</p>
+        <h2>{t("Trạng thái biến môi trường")}</h2>
+        <p className="muted" style={{ margin: 0 }}>{t("Key chỉ nằm trên server; trang này chỉ cho biết đã đặt hay chưa. Hướng dẫn lấy key: README.md.")}</p>
         <div className="scroll-x"><table className="t">
-          <thead><tr><th>KẾT NỐI</th><th>CẦN TỪ</th><th>TRẠNG THÁI</th></tr></thead>
+          <thead><tr><th>{t("KẾT NỐI")}</th><th>{t("CẦN TỪ")}</th><th>{t("TRẠNG THÁI")}</th></tr></thead>
           <tbody>{ROWS.map((r) => (
-            <tr key={r.key}><td>{r.label}</td><td className="mono">{r.phase}</td><td>{env[r.key] ? <span className="badge ok">ĐÃ ĐẶT</span> : <span className="badge">CHƯA ĐẶT</span>}</td></tr>
+            <tr key={r.key}><td>{t(r.label)}</td><td className="mono">{t(r.phase)}</td><td>{env[r.key] ? <span className="badge ok">{t("ĐÃ ĐẶT")}</span> : <span className="badge">{t("CHƯA ĐẶT")}</span>}</td></tr>
           ))}</tbody>
         </table></div>
       </section>
@@ -274,11 +280,11 @@ export default function ConnectTab({ env }: { env: Record<string, boolean> }) {
       <DriveCard />
       <PlatformsCard />
       <section className="card">
-        <h2>Kiểm tra Telegram</h2>
-        <button className="btn" style={{ alignSelf: "flex-start" }} onClick={testTelegram}>Gửi tin thử</button>
+        <h2>{t("Kiểm tra Telegram")}</h2>
+        <button className="btn" style={{ alignSelf: "flex-start" }} onClick={testTelegram}>{t("Gửi tin thử")}</button>
         {res && (
           <div className={res.group && res.owner ? "success" : "notice"}>
-            Nhóm chung: {res.group ? "đã gửi" : "lỗi hoặc chưa cấu hình"} · Chat riêng: {res.owner ? "đã gửi" : "lỗi hoặc chưa cấu hình"}
+            {t("Nhóm chung: {group} · Chat riêng: {owner}", { group: res.group ? "đã gửi" : "lỗi hoặc chưa cấu hình", owner: res.owner ? "đã gửi" : "lỗi hoặc chưa cấu hình" })}
           </div>
         )}
         {err && <div className="error">{err}</div>}

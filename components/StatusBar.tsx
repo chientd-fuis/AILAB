@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, fmtUsd, openChatPanel } from "@/lib/client";
+import { useT } from "@/components/I18n";
 
 type Area = { area: string; calls: number; usd: number; input: number; output: number };
 type Status = {
@@ -22,6 +23,7 @@ const level = (v: number, l: number | null, warn: number) => (l == null ? "" : v
 /** Thanh trạng thái cuối trang (máy tính): AI đang chạy bằng gì, việc đang chờ, token, tiền, phiên bản. */
 export default function StatusBar() {
   const path = usePathname();
+  const { t, locale } = useT();
   const [s, setS] = useState<Status | null>(null);
   const [failed, setFailed] = useState(false);
   const [online, setOnline] = useState(true);
@@ -66,9 +68,9 @@ export default function StatusBar() {
 
   const workerUp = !!s?.ai.seenAt && Date.now() - new Date(s.ai.seenAt).getTime() < 45 * 60_000;
   const ai = !s ? null
-    : s.ai.mode === "mock" ? { dot: "warn", text: "AI giả lập", tip: "AI_MOCK=1: Claude trả lời giả, không tốn tiền" }
-    : s.ai.mode === "worker" ? { dot: workerUp ? "ok" : "bad", text: `Máy nhà${s.ai.host ? ` · ${s.ai.host}` : ""}`, tip: workerUp ? "AI chạy bằng gói Claude trên máy tại nhà" : "Lâu rồi chưa thấy máy tại nhà. Kiểm tra máy đã bật và worker đang chạy" }
-    : { dot: s.ai.hasKey ? "ok" : "bad", text: "Claude API", tip: s.ai.hasKey ? "AI chạy qua API key" : "Chưa đặt ANTHROPIC_API_KEY" };
+    : s.ai.mode === "mock" ? { dot: "warn", text: t("AI giả lập"), tip: t("AI_MOCK=1: Claude trả lời giả, không tốn tiền") }
+    : s.ai.mode === "worker" ? { dot: workerUp ? "ok" : "bad", text: `${t("Máy nhà")}${s.ai.host ? ` · ${s.ai.host}` : ""}`, tip: workerUp ? t("AI chạy bằng gói Claude trên máy tại nhà") : t("Lâu rồi chưa thấy máy tại nhà. Kiểm tra máy đã bật và worker đang chạy") }
+    : { dot: s.ai.hasKey ? "ok" : "bad", text: "Claude API", tip: s.ai.hasKey ? t("AI chạy qua API key") : t("Chưa đặt ANTHROPIC_API_KEY") };
   const pct = s?.month.limit ? Math.min(100, Math.round((s.month.usd / s.month.limit) * 100)) : null;
   const mLv = s ? level(s.month.usd, s.month.limit, s.warnPct) : "";
   const dLv = s ? level(s.today.usd, s.today.limit, s.warnPct) : "";
@@ -76,46 +78,46 @@ export default function StatusBar() {
   return (
     <>
       {pop && s && (
-        <div className="card sbar-pop" role="dialog" aria-label="Dùng AI hôm nay">
-          <div className="row between"><h2>Dùng AI hôm nay</h2><button className="btn sm" onClick={() => setPop(false)} aria-label="Đóng">✕</button></div>
-          {!s.today.byArea.length ? <span className="muted">Hôm nay chưa gọi AI lần nào.</span> : (
+        <div className="card sbar-pop" role="dialog" aria-label={t("Dùng AI hôm nay")}>
+          <div className="row between"><h2>{t("Dùng AI hôm nay")}</h2><button className="btn sm" onClick={() => setPop(false)} aria-label={t("Đóng")}>✕</button></div>
+          {!s.today.byArea.length ? <span className="muted">{t("Hôm nay chưa gọi AI lần nào.")}</span> : (
             <table className="t">
-              <thead><tr><th>MẢNG</th><th>LƯỢT</th><th>VÀO</th><th>RA</th><th>TIỀN</th></tr></thead>
+              <thead><tr><th>{t("MẢNG")}</th><th>{t("LƯỢT")}</th><th>{t("VÀO")}</th><th>{t("RA")}</th><th>{t("TIỀN")}</th></tr></thead>
               <tbody>{s.today.byArea.map((a) => <tr key={a.area}><td>{AREA[a.area] ?? a.area}</td><td>{a.calls}</td><td>{tok(a.input)}</td><td>{tok(a.output)}</td><td>{fmtUsd(a.usd)}</td></tr>)}</tbody>
             </table>
           )}
           <span className="muted" style={{ fontSize: 13 }}>
-            Hôm nay {fmtUsd(s.today.usd)}{s.today.limit != null && ` / $${s.today.limit}`} · Tháng {fmtUsd(s.month.usd)}{s.month.limit != null && ` / $${s.month.limit}`}
-            {s.ai.lastModel && <><br />Model dùng gần nhất: {s.ai.lastModel}</>}
-            {s.ai.mode === "worker" && <><br />Chạy bằng gói Claude nên không tính tiền API.</>}
+            {t("Hôm nay")} {fmtUsd(s.today.usd)}{s.today.limit != null && ` / $${s.today.limit}`} · {t("Tháng")} {fmtUsd(s.month.usd)}{s.month.limit != null && ` / $${s.month.limit}`}
+            {s.ai.lastModel && <><br />{t("Model dùng gần nhất: {model}", { model: s.ai.lastModel })}</>}
+            {s.ai.mode === "worker" && <><br />{t("Chạy bằng gói Claude nên không tính tiền API.")}</>}
           </span>
-          <Link className="btn sm" style={{ alignSelf: "flex-start" }} href="/settings?tab=cost">Giới hạn và thống kê</Link>
+          <Link className="btn sm" style={{ alignSelf: "flex-start" }} href="/settings?tab=cost">{t("Giới hạn và thống kê")}</Link>
         </div>
       )}
-      <footer className="sbar" aria-label="Thanh trạng thái">
+      <footer className="sbar" aria-label={t("Thanh trạng thái")}>
         <div className="grp l">
-          <button className="it" onClick={toggleNav} title="Ẩn/hiện menu bên trái" aria-label="Ẩn/hiện menu bên trái">☰</button>
-          {!online ? <span className="it bad"><i className="dot bad" />Mất mạng</span>
-            : failed ? <button className="it warn" onClick={() => load()} title="Không tải được số liệu, bấm để thử lại"><i className="dot warn" />Thử lại</button>
+          <button className="it" onClick={toggleNav} title={t("Ẩn/hiện menu bên trái")} aria-label={t("Ẩn/hiện menu bên trái")}>☰</button>
+          {!online ? <span className="it bad"><i className="dot bad" />{t("Mất mạng")}</span>
+            : failed ? <button className="it warn" onClick={() => load()} title={t("Không tải được số liệu, bấm để thử lại")}><i className="dot warn" />{t("Thử lại")}</button>
             : ai ? <Link className="it" href="/settings?tab=connect" title={ai.tip}><i className={`dot ${ai.dot}`} />{ai.text}</Link>
-            : <span className="it">Đang tải…</span>}
-          {!!s?.failed && <Link className="it bad" href="/creator/calendar" title="Bài đăng bị lỗi">⚠ {s.failed} bài lỗi</Link>}
-          {!!s?.review && <Link className="it" href="/creator" title="Bài đang chờ duyệt">✓ {s.review} chờ duyệt</Link>}
-          {!!s?.drafts && <Link className="it" href="/code" title="Sửa code chưa commit">✎ {s.drafts} nháp code</Link>}
-          {s?.next && <Link className="it opt" href="/creator/calendar" title="Bài đăng kế tiếp">◷ {s.next.platform === "facebook" ? "Facebook" : "TikTok"} {new Date(s.next.at).toLocaleString("vi-VN", { timeZone: s.tz, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</Link>}
-          {s?.overrideUntil && <Link className="it warn opt" href="/settings?tab=cost" title="Đang mở tạm giới hạn chi phí">Mở giới hạn tới {new Date(s.overrideUntil).toLocaleTimeString("vi-VN", { timeZone: s.tz, hour: "2-digit", minute: "2-digit" })}</Link>}
+            : <span className="it">{t("Đang tải…")}</span>}
+          {!!s?.failed && <Link className="it bad" href="/creator/calendar" title={t("Bài đăng bị lỗi")}>⚠ {t("{n} bài lỗi", { n: s.failed })}</Link>}
+          {!!s?.review && <Link className="it" href="/creator" title={t("Bài đang chờ duyệt")}>✓ {t("{n} chờ duyệt", { n: s.review })}</Link>}
+          {!!s?.drafts && <Link className="it" href="/code" title={t("Sửa code chưa commit")}>✎ {t("{n} nháp code", { n: s.drafts })}</Link>}
+          {s?.next && <Link className="it opt" href="/creator/calendar" title={t("Bài đăng kế tiếp")}>◷ {s.next.platform === "facebook" ? "Facebook" : "TikTok"} {new Date(s.next.at).toLocaleString(locale, { timeZone: s.tz, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</Link>}
+          {s?.overrideUntil && <Link className="it warn opt" href="/settings?tab=cost" title={t("Đang mở tạm giới hạn chi phí")}>{t("Mở giới hạn tới {time}", { time: new Date(s.overrideUntil).toLocaleTimeString(locale, { timeZone: s.tz, hour: "2-digit", minute: "2-digit" }) })}</Link>}
         </div>
         <div className="grp">
           {s && (
             <>
-              <button className="it" aria-expanded={pop} onClick={() => setPop((v) => !v)} title={`Token hôm nay: ${s.today.input.toLocaleString("vi-VN")} vào, ${s.today.output.toLocaleString("vi-VN")} ra. Bấm để xem chi tiết`}>↑{tok(s.today.input)} ↓{tok(s.today.output)} · {s.today.calls} lượt</button>
-              <button className={`it ${dLv}`} aria-expanded={pop} onClick={() => setPop((v) => !v)} title="Chi phí hôm nay">Ngày {fmtUsd(s.today.usd)}{s.today.limit != null && `/$${s.today.limit}`}</button>
-              <Link className={`it ${mLv}`} href="/settings?tab=cost" title="Chi phí tháng này">Tháng {fmtUsd(s.month.usd)}{s.month.limit != null && `/$${s.month.limit}`}{pct != null && <span className={`bar ${mLv}`}><div style={{ width: `${pct}%` }} /></span>}</Link>
-              <span className="it opt" title={s.version ? "Phiên bản đang chạy (commit)" : "Đang chạy trên máy"}>{s.version ?? "local"}</span>
-              {now && <span className="it opt" title={`Giờ theo ${s.tz}`}>{now.toLocaleTimeString("vi-VN", { timeZone: s.tz, hour: "2-digit", minute: "2-digit" })}</span>}
+              <button className="it" aria-expanded={pop} onClick={() => setPop((v) => !v)} title={t("Token hôm nay: {input} vào, {output} ra. Bấm để xem chi tiết", { input: s.today.input.toLocaleString(locale), output: s.today.output.toLocaleString(locale) })}>↑{tok(s.today.input)} ↓{tok(s.today.output)} · {t("{n} lượt", { n: s.today.calls })}</button>
+              <button className={`it ${dLv}`} aria-expanded={pop} onClick={() => setPop((v) => !v)} title={t("Chi phí hôm nay")}>{t("Ngày")} {fmtUsd(s.today.usd)}{s.today.limit != null && `/$${s.today.limit}`}</button>
+              <Link className={`it ${mLv}`} href="/settings?tab=cost" title={t("Chi phí tháng này")}>{t("Tháng")} {fmtUsd(s.month.usd)}{s.month.limit != null && `/$${s.month.limit}`}{pct != null && <span className={`bar ${mLv}`}><div style={{ width: `${pct}%` }} /></span>}</Link>
+              <span className="it opt" title={s.version ? t("Phiên bản đang chạy (commit)") : t("Đang chạy trên máy")}>{s.version ?? "local"}</span>
+              {now && <span className="it opt" title={t("Giờ theo {tz}", { tz: s.tz })}>{now.toLocaleTimeString(locale, { timeZone: s.tz, hour: "2-digit", minute: "2-digit" })}</span>}
             </>
           )}
-          {path !== "/chat" && <button className="it" onClick={openChatPanel} title="Mở/đóng chat với Claude">Chat</button>}
+          {path !== "/chat" && <button className="it" onClick={openChatPanel} title={t("Mở/đóng chat với Claude")}>Chat</button>}
         </div>
       </footer>
     </>

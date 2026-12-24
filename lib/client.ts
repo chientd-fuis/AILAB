@@ -1,4 +1,8 @@
 "use client";
+import { asLang, localeOf, translate } from "@/lib/i18n";
+
+/** Ngôn ngữ trang hiện tại, chỉ dùng trong xử lý sự kiện (không dùng khi render: dùng useT()). */
+const docLang = () => asLang(typeof document !== "undefined" ? document.documentElement.lang : null);
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) {
@@ -16,7 +20,7 @@ export async function api<T = any>(url: string, init?: RequestInit & { json?: un
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && data.code === "unauthenticated" && typeof window !== "undefined") window.location.href = "/login";
-    throw new ApiError(res.status, data.error || `Lỗi ${res.status}`, data.code);
+    throw new ApiError(res.status, data.error || translate(docLang(), "Lỗi {status}", { status: res.status }), data.code);
   }
   return data as T;
 }
@@ -29,7 +33,7 @@ export async function apiStep<T = any>(url: string, init?: RequestInit & { json?
     if (e instanceof ApiError && e.code === "step_up") {
       const ok = await requestStepUp();
       if (ok) return api<T>(url, init);
-      throw new ApiError(403, "Đã huỷ xác thực");
+      throw new ApiError(403, translate(docLang(), "Đã huỷ xác thực"));
     }
     throw e;
   }
@@ -50,5 +54,6 @@ export const isPhone = () => window.matchMedia("(max-width: 860px)").matches;
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export const fmtUsd = (n: number) => `$${(n ?? 0).toFixed(n < 1 ? 3 : 2)}`;
-export const fmtTime = (d: string | Date | null) =>
-  d ? new Date(d).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—";
+/** locale: lấy từ useT().locale */
+export const fmtTime = (d: string | Date | null, locale = localeOf(docLang())) =>
+  d ? new Date(d).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" }) : "—";

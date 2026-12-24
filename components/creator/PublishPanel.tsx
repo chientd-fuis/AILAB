@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, errMsg, fmtTime } from "@/lib/client";
 import type { Asset } from "./MediaUploader";
+import { useT } from "@/components/I18n";
 
 type Account = { id: string; platform: "facebook" | "tiktok"; name: string; status: string };
 type Pub = { id: string; platform: "facebook" | "tiktok"; mode: "auto" | "inbox" | "manual"; status: string; scheduledAt: string; nativeSchedule: boolean; caption: string; assetIds: string[]; permalink: string | null; error: string | null; accountName: string; publishedAt: string | null };
@@ -21,6 +22,7 @@ export const MODE_LABEL = { auto: "tự đăng", inbox: "gửi bản nháp vào 
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export default function PublishPanel({ contentId, assets, onChanged }: { contentId: string; assets: Asset[]; onChanged: () => void }) {
+  const { t, locale } = useT();
   const [d, setD] = useState<{ publications: Pub[]; accounts: Account[]; suggestedCaption: string; can: { schedule: boolean } } | null>(null);
   const [open, setOpen] = useState(false);
   const [targets, setTargets] = useState<Record<string, boolean>>({});
@@ -62,7 +64,7 @@ export default function PublishPanel({ contentId, assets, onChanged }: { content
         method: "POST",
         json: { targets: list, caption, assetIds: chosen.map((a) => a.id), when: whenMode === "now" ? "now" : new Date(when).toISOString() },
       });
-      setMsg(r.failed ? `Đã tạo ${r.publications.length} lần đăng, ${r.failed} lần lỗi (xem bên dưới).` : whenMode === "now" ? "Đã gửi đăng." : "Đã lên lịch.");
+      setMsg(r.failed ? t("Đã tạo {n} lần đăng, {failed} lần lỗi (xem bên dưới).", { n: r.publications.length, failed: r.failed }) : whenMode === "now" ? t("Đã gửi đăng.") : t("Đã lên lịch."));
       setOpen(false); setTargets({}); setTtManual(false);
       await load(); onChanged();
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(null); }
@@ -81,8 +83,8 @@ export default function PublishPanel({ contentId, assets, onChanged }: { content
   return (
     <section className="card" style={{ borderColor: "rgba(167,139,250,.5)" }}>
       <div className="row between">
-        <h2>Đăng bài</h2>
-        {d.can.schedule && !open && <button className="btn primary" onClick={() => setOpen(true)}>+ Lên lịch / Đăng</button>}
+        <h2>{t("Đăng bài")}</h2>
+        {d.can.schedule && !open && <button className="btn primary" onClick={() => setOpen(true)}>{t("+ Lên lịch / Đăng")}</button>}
       </div>
       {msg && <div className="success">{msg}</div>}
       {err && <div className="error" role="alert">{err}</div>}
@@ -90,11 +92,11 @@ export default function PublishPanel({ contentId, assets, onChanged }: { content
       {open && (
         <div className="stack" style={{ gap: 14, padding: 14, border: "1px solid var(--border)", borderRadius: 10 }}>
           <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-            <legend style={{ fontSize: 13, color: "var(--text-2)", marginBottom: 6 }}>Đăng lên</legend>
+            <legend style={{ fontSize: 13, color: "var(--text-2)", marginBottom: 6 }}>{t("Đăng lên")}</legend>
             {fbAcc.map((a) => (
               <label key={a.id} className="row" style={{ fontSize: 14 }}>
                 <input type="checkbox" checked={!!targets[a.id]} disabled={a.status === "error"} onChange={(e) => setTargets({ ...targets, [a.id]: e.target.checked })} />
-                <span className="badge" style={{ color: "#60A5FA" }}>Facebook</span> {a.name} {a.status === "error" && <span className="badge bad">mất kết nối</span>}
+                <span className="badge" style={{ color: "#60A5FA" }}>Facebook</span> {a.name} {a.status === "error" && <span className="badge bad">{t("mất kết nối")}</span>}
               </label>
             ))}
             {ttAcc.map((a) => (
@@ -102,9 +104,9 @@ export default function PublishPanel({ contentId, assets, onChanged }: { content
                 <label className="row"><input type="checkbox" checked={!!targets[a.id]} disabled={a.status === "error"} onChange={(e) => setTargets({ ...targets, [a.id]: e.target.checked })} />
                   <span className="badge" style={{ color: "#F472B6" }}>TikTok</span> {a.name}</label>
                 {targets[a.id] && (
-                  <select className="input" style={{ maxWidth: 260, minHeight: 34 }} aria-label="Cách đăng TikTok" value={ttMode[a.id] ?? "inbox"} onChange={(e) => setTtMode({ ...ttMode, [a.id]: e.target.value as "inbox" | "manual" })}>
-                    <option value="inbox">Gửi bản nháp vào app TikTok</option>
-                    <option value="manual">Chỉ nhắc đăng tay</option>
+                  <select className="input" style={{ maxWidth: 260, minHeight: 34 }} aria-label={t("Cách đăng TikTok")} value={ttMode[a.id] ?? "inbox"} onChange={(e) => setTtMode({ ...ttMode, [a.id]: e.target.value as "inbox" | "manual" })}>
+                    <option value="inbox">{t("Gửi bản nháp vào app TikTok")}</option>
+                    <option value="manual">{t("Chỉ nhắc đăng tay")}</option>
                   </select>
                 )}
               </div>
@@ -112,45 +114,45 @@ export default function PublishPanel({ contentId, assets, onChanged }: { content
             {!ttAcc.length && (
               <label className="row" style={{ fontSize: 14 }}>
                 <input type="checkbox" checked={ttManual} onChange={(e) => setTtManual(e.target.checked)} />
-                <span className="badge" style={{ color: "#F472B6" }}>TikTok</span> Nhắc đăng tay (chưa kết nối TikTok)
+                <span className="badge" style={{ color: "#F472B6" }}>TikTok</span> {t("Nhắc đăng tay (chưa kết nối TikTok)")}
               </label>
             )}
-            {!fbAcc.length && <span className="muted" style={{ fontSize: 13 }}>Chưa kết nối Fanpage nào. Chủ workspace vào Cài đặt → Kết nối → Facebook.</span>}
+            {!fbAcc.length && <span className="muted" style={{ fontSize: 13 }}>{t("Chưa kết nối Fanpage nào. Chủ workspace vào Cài đặt → Kết nối → Facebook.")}</span>}
           </fieldset>
 
           <label className="f">Caption
             <textarea className="input" rows={7} value={caption} onChange={(e) => setCaption(e.target.value)} />
-            <span className="muted" style={{ fontSize: 12 }}>{caption.length} ký tự{anyTikTok && caption.length > 2200 ? " · TikTok tối đa 2.200" : ""}</span>
+            <span className="muted" style={{ fontSize: 12 }}>{t("{n} ký tự", { n: caption.length })}{anyTikTok && caption.length > 2200 ? t(" · TikTok tối đa 2.200") : ""}</span>
           </label>
 
           <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-            <legend style={{ fontSize: 13, color: "var(--text-2)", marginBottom: 6 }}>Ảnh / video kèm theo</legend>
-            {!assets.length && <span className="muted" style={{ fontSize: 13 }}>Chưa có file nào. Tải lên ở khung Media bên trái.</span>}
+            <legend style={{ fontSize: 13, color: "var(--text-2)", marginBottom: 6 }}>{t("Ảnh / video kèm theo")}</legend>
+            {!assets.length && <span className="muted" style={{ fontSize: 13 }}>{t("Chưa có file nào. Tải lên ở khung Media bên trái.")}</span>}
             {assets.map((a) => (
               <label key={a.id} className="row" style={{ fontSize: 14 }}>
                 <input type="checkbox" checked={!!picked[a.id]} onChange={(e) => setPicked({ ...picked, [a.id]: e.target.checked })} />
-                <span className="badge">{a.mimeType.startsWith("video/") ? "video" : "ảnh"}</span> {a.name}
+                <span className="badge">{a.mimeType.startsWith("video/") ? t("video") : t("ảnh")}</span> {a.name}
               </label>
             ))}
-            {hasVideo && chosen.length > 1 && <span className="muted" style={{ fontSize: 12 }}>Facebook chỉ đăng video khi có video; ảnh sẽ bị bỏ qua.</span>}
-            {selected.some((a) => a.platform === "tiktok" && (ttMode[a.id] ?? "inbox") === "inbox") && !hasVideo && <span style={{ color: "var(--warn)", fontSize: 13 }}>Gửi vào TikTok cần chọn một video.</span>}
+            {hasVideo && chosen.length > 1 && <span className="muted" style={{ fontSize: 12 }}>{t("Facebook chỉ đăng video khi có video; ảnh sẽ bị bỏ qua.")}</span>}
+            {selected.some((a) => a.platform === "tiktok" && (ttMode[a.id] ?? "inbox") === "inbox") && !hasVideo && <span style={{ color: "var(--warn)", fontSize: 13 }}>{t("Gửi vào TikTok cần chọn một video.")}</span>}
           </fieldset>
 
           <div className="row">
-            <label className="row" style={{ fontSize: 14 }}><input type="radio" name="when" checked={whenMode === "now"} onChange={() => setWhenMode("now")} /> Đăng ngay</label>
-            <label className="row" style={{ fontSize: 14 }}><input type="radio" name="when" checked={whenMode === "later"} onChange={() => setWhenMode("later")} /> Hẹn giờ</label>
-            {whenMode === "later" && <input className="input" type="datetime-local" style={{ maxWidth: 240 }} aria-label="Giờ đăng" value={when} onChange={(e) => setWhen(e.target.value)} />}
+            <label className="row" style={{ fontSize: 14 }}><input type="radio" name="when" checked={whenMode === "now"} onChange={() => setWhenMode("now")} /> {t("Đăng ngay")}</label>
+            <label className="row" style={{ fontSize: 14 }}><input type="radio" name="when" checked={whenMode === "later"} onChange={() => setWhenMode("later")} /> {t("Hẹn giờ")}</label>
+            {whenMode === "later" && <input className="input" type="datetime-local" style={{ maxWidth: 240 }} aria-label={t("Giờ đăng")} value={when} onChange={(e) => setWhen(e.target.value)} />}
           </div>
           <div className="row">
             <button className="btn primary" disabled={busy === "submit" || (!selected.length && !ttManual) || !caption.trim()} onClick={submit}>
-              {busy === "submit" ? "Đang gửi…" : whenMode === "now" ? "Đăng ngay" : "Lên lịch"}
+              {busy === "submit" ? t("Đang gửi…") : whenMode === "now" ? t("Đăng ngay") : t("Lên lịch")}
             </button>
-            <button className="btn" onClick={() => setOpen(false)}>Huỷ</button>
+            <button className="btn" onClick={() => setOpen(false)}>{t("Huỷ")}</button>
           </div>
         </div>
       )}
 
-      {active.length === 0 ? (!open && <span className="muted">Chưa lên lịch đăng ở đâu.</span>) : (
+      {active.length === 0 ? (!open && <span className="muted">{t("Chưa lên lịch đăng ở đâu.")}</span>) : (
         <div className="stack" style={{ gap: 10 }}>
           {active.map((p) => {
             const st = PUB_STATUS[p.status] ?? { label: p.status, cls: "" };
@@ -160,25 +162,25 @@ export default function PublishPanel({ contentId, assets, onChanged }: { content
                   <span className="row" style={{ gap: 8 }}>
                     <span className="badge" style={{ color: p.platform === "facebook" ? "#60A5FA" : "#F472B6" }}>{p.platform === "facebook" ? "Facebook" : "TikTok"}</span>
                     <b style={{ fontSize: 14 }}>{p.accountName}</b>
-                    <span className={`badge ${st.cls}`}>{st.label}</span>
+                    <span className={`badge ${st.cls}`}>{t(st.label)}</span>
                   </span>
-                  <span className="mono muted" style={{ fontSize: 12 }}>{fmtTime(p.publishedAt ?? p.scheduledAt)} · {MODE_LABEL[p.mode]}</span>
+                  <span className="mono muted" style={{ fontSize: 12 }}>{fmtTime(p.publishedAt ?? p.scheduledAt, locale)} · {t(MODE_LABEL[p.mode])}</span>
                 </div>
-                {p.error && <span style={{ color: "#fecaca", fontSize: 13 }}>{p.error}</span>}
-                {p.status === "due" && <span style={{ fontSize: 13 }}>Đến giờ rồi: tải video ở khung Media, copy caption rồi đăng trên app TikTok. Xong bấm “Đã đăng”.</span>}
-                {p.status === "sent" && <span style={{ fontSize: 13 }}>Video đã nằm trong hộp thư TikTok. Mở app TikTok, dán caption và bấm đăng.</span>}
+                {p.error && <span style={{ color: "#fecaca", fontSize: 13 }}>{t(p.error)}</span>}
+                {p.status === "due" && <span style={{ fontSize: 13 }}>{t("Đến giờ rồi: tải video ở khung Media, copy caption rồi đăng trên app TikTok. Xong bấm “Đã đăng”.")}</span>}
+                {p.status === "sent" && <span style={{ fontSize: 13 }}>{t("Video đã nằm trong hộp thư TikTok. Mở app TikTok, dán caption và bấm đăng.")}</span>}
                 <div className="row" style={{ gap: 6 }}>
-                  {p.permalink && <a className="btn sm" href={p.permalink} target="_blank" rel="noreferrer">Xem bài ↗</a>}
+                  {p.permalink && <a className="btn sm" href={p.permalink} target="_blank" rel="noreferrer">{t("Xem bài ↗")}</a>}
                   {p.platform === "tiktok" && p.status !== "published" && <button className="btn sm" onClick={() => navigator.clipboard.writeText(p.caption)}>Copy caption</button>}
                   {d.can.schedule && p.platform === "tiktok" && ["due", "sent", "failed", "scheduled"].includes(p.status) && (
-                    <button className="btn sm primary" disabled={busy === p.id} onClick={() => { const link = prompt("Dán link bài TikTok (có thể bỏ trống):") ?? undefined; if (link !== undefined) act(p, "done", { permalink: link || undefined }); }}>Đã đăng</button>
+                    <button className="btn sm primary" disabled={busy === p.id} onClick={() => { const link = prompt(t("Dán link bài TikTok (có thể bỏ trống):")) ?? undefined; if (link !== undefined) act(p, "done", { permalink: link || undefined }); }}>{t("Đã đăng")}</button>
                   )}
-                  {d.can.schedule && p.status === "failed" && <button className="btn sm" disabled={busy === p.id} onClick={() => act(p, "retry")}>Thử lại</button>}
+                  {d.can.schedule && p.status === "failed" && <button className="btn sm" disabled={busy === p.id} onClick={() => act(p, "retry")}>{t("Thử lại")}</button>}
                   {d.can.schedule && p.status === "scheduled" && (
-                    <button className="btn sm" disabled={busy === p.id} onClick={() => { const v = prompt("Giờ mới (YYYY-MM-DD HH:mm):", localInput(new Date(p.scheduledAt)).replace("T", " ")); if (v) act(p, "reschedule", { when: new Date(v.replace(" ", "T")).toISOString() }); }}>Đổi giờ</button>
+                    <button className="btn sm" disabled={busy === p.id} onClick={() => { const v = prompt(t("Giờ mới (YYYY-MM-DD HH:mm):"), localInput(new Date(p.scheduledAt)).replace("T", " ")); if (v) act(p, "reschedule", { when: new Date(v.replace(" ", "T")).toISOString() }); }}>{t("Đổi giờ")}</button>
                   )}
                   {d.can.schedule && ["scheduled", "due", "failed", "sent"].includes(p.status) && (
-                    <button className="btn sm danger" disabled={busy === p.id} onClick={() => confirm(p.nativeSchedule ? "Huỷ bài này? Bài hẹn giờ trên Facebook cũng sẽ bị xoá." : "Huỷ lần đăng này?") && act(p, "cancel")}>Huỷ</button>
+                    <button className="btn sm danger" disabled={busy === p.id} onClick={() => confirm(p.nativeSchedule ? t("Huỷ bài này? Bài hẹn giờ trên Facebook cũng sẽ bị xoá.") : t("Huỷ lần đăng này?")) && act(p, "cancel")}>{t("Huỷ")}</button>
                   )}
                 </div>
               </div>

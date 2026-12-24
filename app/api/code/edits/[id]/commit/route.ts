@@ -21,8 +21,8 @@ export const POST = route<{ params: Promise<{ id: string }> }>(async (req, { par
   const r = await getRepoRow(e.repoId);
   const b = await body(req);
   const shortName = r.fullName.split("/")[1];
-  if (String(b.confirm ?? "").trim() !== shortName) throw new HttpError(400, `Gõ đúng tên repo "${shortName}" để xác nhận`, "confirm");
-  if (r.protected) throw new HttpError(409, `Nhánh ${r.defaultBranch} đang bật bảo vệ trên GitHub nên không commit thẳng được.`, "protected");
+  if (String(b.confirm ?? "").trim() !== shortName) throw new HttpError(400, "Gõ đúng tên repo \"{name}\" để xác nhận", "confirm", { name: shortName });
+  if (r.protected) throw new HttpError(409, "Nhánh {branch} đang bật bảo vệ trên GitHub nên không commit thẳng được.", "protected", { branch: r.defaultBranch });
   if (e.original !== null && e.original === e.proposed) throw new HttpError(400, "Không có thay đổi nào để commit");
 
   const title = (typeof b.message === "string" && b.message.trim() ? b.message.trim() : `AILAB: ${e.instruction.split("\n")[0]}`).slice(0, 120);
