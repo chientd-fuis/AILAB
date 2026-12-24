@@ -394,6 +394,8 @@ APP_URL=https://<ten-du-an>.vercel.app
 
 Không đặt `OWNER_PASSWORD` trên Vercel: app không cần, chỉ `db:migrate` dùng.
 
+> **Migration tự chạy khi deploy:** Vercel dùng script `vercel-build` (`npm run db:migrate && next build`), nên mỗi lần deploy database trên Vercel được cập nhật bảng mới trước khi build. Script này chạy lại nhiều lần vẫn an toàn. Nếu đã đặt Build Command riêng trong Settings, xoá đi để Vercel dùng `vercel-build`.
+
 Thêm từng biến (CLI hỏi giá trị, dán vào):
 
 ```bash
@@ -416,7 +418,7 @@ Deploy lại để biến mới có hiệu lực:
 vercel --prod
 ```
 
-> **Đổi tên miền** thì sửa `APP_URL` rồi deploy lại, nếu không mọi thao tác ghi (kể cả đăng nhập) sẽ báo "Origin không hợp lệ".
+> **Đổi tên miền** thì nên sửa `APP_URL` rồi deploy lại để link mời và chuyển hướng dùng đúng tên miền. Đăng nhập và thao tác ghi vẫn chạy trên tên miền đang mở (kể cả link preview).
 
 ---
 
