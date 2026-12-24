@@ -14,10 +14,10 @@
   --warn: #fbbf24;
   --bad: #f87171;
   --radius: 12px;
-  /* Font đi kèm app (next/font, xem app/layout.tsx): không chờ Google Fonts khi mở trang */
-  --sans: var(--font-sans), system-ui, sans-serif;
-  --mono: var(--font-mono), ui-monospace, monospace;
-  --head: var(--font-head), var(--font-sans), sans-serif;
+  /* Font đi kèm app (Fontsource, xem app/layout.tsx): không chờ Google Fonts khi mở trang, build không cần mạng */
+  --sans: "Inter Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --head: "Space Grotesk Variable", "Inter Variable", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
