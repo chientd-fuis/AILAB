@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   bigserial,
   boolean,
   doublePrecision,
@@ -157,6 +158,8 @@ export const conversations = pgTable("conversations", {
   title: text("title").notNull().default("Cuộc chat mới"),
   model: text("model").notNull(),
   system: text("system"),
+  // Business của cuộc chat: Claude trả lời theo prompt và tài liệu của business đó (null = chat chung)
+  businessId: uuid("business_id").references((): AnyPgColumn => businesses.id, { onDelete: "set null" }),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

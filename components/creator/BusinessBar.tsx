@@ -4,21 +4,20 @@ import { useEffect, useState } from "react";
 
 export type Biz = { id: string; slug: string; name: string; description: string; color: string; isDefault: boolean };
 
-const KEY = "ailab:biz";
-
-/** Business đang chọn, nhớ trên máy này. "" = tất cả. Chưa chọn lần nào thì lấy business mặc định. */
-export function useCurrentBiz(list: Biz[]): [string, (id: string) => void] {
+/** Business đang chọn, nhớ trên máy này (theo `key`). "" = tất cả / chung. Chưa chọn lần nào thì lấy business mặc định. */
+export function useCurrentBiz(list: Biz[], key = "ailab:biz"): [string, (id: string) => void] {
   const fallback = list.find((b) => b.isDefault)?.id ?? "";
   const [cur, setCur] = useState(fallback);
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(KEY);
+      const saved = localStorage.getItem(key);
       if (saved !== null && (saved === "" || saved === "none" || list.some((b) => b.id === saved))) setCur(saved);
-    } catch {}
-  }, [list]);
+      else setCur(fallback); // danh sách có thể tải sau (khung chat nhỏ): lúc đó mới biết business mặc định
+    } catch { setCur(fallback); }
+  }, [list, key, fallback]);
   const set = (id: string) => {
     setCur(id);
-    try { localStorage.setItem(KEY, id); } catch {}
+    try { localStorage.setItem(key, id); } catch {}
   };
   return [cur, set];
 }

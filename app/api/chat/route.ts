@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { requireAuth } from "@/lib/auth/session";
 import { streamClaude } from "@/lib/ai/claude";
+import { chatSystem, getBusiness } from "@/lib/creator/business";
 import { body, HttpError, route, str } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export const POST = route(async (req) => {
     area: "chat",
     feature: "chat",
     model: conv.model,
-    system: conv.system || "Bạn là trợ lý của AILAB. Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng.",
+    system: chatSystem(await getBusiness(conv.businessId), conv.system),
     messages: history.slice(-40),
     onDone: async (r) => {
       await db.insert(schema.messages).values({

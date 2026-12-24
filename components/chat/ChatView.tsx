@@ -4,15 +4,19 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api, errMsg, fmtUsd, notifyUsage } from "@/lib/client";
 import { MODELS, DEFAULT_MODEL } from "@/lib/defaults";
 import Markdown from "@/components/creator/Markdown";
+import { type Biz, useCurrentBiz } from "@/components/creator/BusinessBar";
 
-export type Conv = { id: string; title: string; model: string; updatedAt: string };
+export type Conv = { id: string; title: string; model: string; businessId: string | null; updatedAt: string };
 type Msg = { id?: number; role: "user" | "assistant"; content: string; inputTokens?: number | null; outputTokens?: number | null; costUsd?: number | null };
 
 /** Chat với Claude. Mặc định là cả trang; có `onClose` thì là khung nhỏ trong bong bóng chat.
  *  `initialConvs`: danh sách do server gửi kèm (trang Chat), khỏi phải gọi API lúc mở. */
-export default function ChatView({ onClose, initialConvs }: { onClose?: () => void; initialConvs?: Conv[] }) {
+export default function ChatView({ onClose, initialConvs, initialBizs }: { onClose?: () => void; initialConvs?: Conv[]; initialBizs?: Biz[] }) {
   const inputId = useId();
   const [convs, setConvs] = useState<Conv[]>(initialConvs ?? []);
+  const [bizs, setBizs] = useState<Biz[]>(initialBizs ?? []);
+  // Business cho cuộc chat mới (nhớ riêng cho Chat); cuộc chat đã có thì theo business của nó
+  const [pick, setPick] = useCurrentBiz(bizs, "ailab:chat-biz");
   const [active, setActive] = useState<string | null>(null);
   const [model, setModel] = useState<string>(DEFAULT_MODEL);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -29,6 +33,7 @@ export default function ChatView({ onClose, initialConvs }: { onClose?: () => vo
   }, []);
 
   useEffect(() => { if (!initialConvs) loadList().catch((e) => setErr(errMsg(e))); }, [loadList, initialConvs]);
+  useEffect(() => { if (!initialBizs) api<{ businesses: Biz[] }>("/api/creator/businesses").then((r) => setBizs(r.businesses)).catch(() => {}); }, [initialBizs]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
 
   async function open(id: string) {
@@ -40,7 +45,7 @@ export default function ChatView({ onClose, initialConvs }: { onClose?: () => vo
   }
 
   async function newChat() {
-    const r = await api("/api/conversations", { method: "POST", json: { model } });
+    const r = await api("/api/conversations", { method: "POST", json: { model, businessId: pick || null } });
     await loadList();
     setActive(r.conversation.id);
     setMsgs([]);
@@ -50,6 +55,19 @@ export default function ChatView({ onClose, initialConvs }: { onClose?: () => vo
   async function changeModel(m: string) {
     setModel(m);
     if (active) await api(`/api/conversations/${active}`, { method: "PATCH", json: { model: m } }).catch(() => {});
+  }
+
+  const curBizId = active ? (convs.find((c) => c.id === active)?.businessId ?? "") : pick;
+  const curBiz = bizs.find((b) => b.id === curBizId) ?? null;
+
+  /** Đổi business: cuộc chat đang mở thì đổi luôn cho nó (câu trả lời sau theo business mới), và nhớ cho cuộc chat mới. */
+  async function changeBiz(id: string) {
+    setPick(id);
+    if (!active) return;
+    const prev = convs;
+    setConvs((cs) => cs.map((c) => (c.id === active ? { ...c, businessId: id || null } : c)));
+    try { await api(`/api/conversations/${active}`, { method: "PATCH", json: { businessId: id || null } }); }
+    catch (e) { setConvs(prev); setErr(errMsg(e)); }
   }
 
   async function remove(id: string) {
@@ -109,7 +127,7 @@ export default function ChatView({ onClose, initialConvs }: { onClose?: () => vo
   const thread = (
     <>
       <div className="msgs" aria-live="polite">
-        {msgs.length === 0 && <p className="muted">Bắt đầu bằng một câu hỏi. Mỗi câu trả lời hiện số token và chi phí.</p>}
+        {msgs.length === 0 && <p className="muted">{curBiz ? `Claude trả lời theo prompt và tài liệu của ${curBiz.name}. ` : ""}Bắt đầu bằng một câu hỏi. Mỗi câu trả lời hiện số token và chi phí.</p>}
         {msgs.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
             {m.role === "assistant" && m.content ? <Markdown text={m.content} /> : m.content || (busy && i === msgs.length - 1 ? "…" : "")}
@@ -132,6 +150,17 @@ export default function ChatView({ onClose, initialConvs }: { onClose?: () => vo
       </div>
     </>
   );
+  const bizSelect = bizs.length > 0 && (
+    <select className="input" aria-label="Business" value={curBizId} disabled={busy} onChange={(e) => changeBiz(e.target.value)}
+      style={curBiz ? { borderColor: curBiz.color } : undefined}>
+      <option value="">Chat chung</option>
+      {bizs.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+    </select>
+  );
+  const dot = (id: string | null) => {
+    const b = bizs.find((x) => x.id === id);
+    return b ? <i aria-label={b.name} title={b.name} style={{ flex: "none", width: 8, height: 8, borderRadius: "50%", background: b.color, display: "inline-block", marginRight: 6 }} /> : null;
+  };
   const modelSelect = (
     <select className="input" aria-label="Model" value={model} onChange={(e) => changeModel(e.target.value)}>
       {MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
@@ -151,6 +180,7 @@ export default function ChatView({ onClose, initialConvs }: { onClose?: () => vo
             <option value="">+ Cuộc chat mới</option>
             {convs.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
+          {bizSelect}
           {modelSelect}
         </div>
         {thread}
@@ -161,14 +191,17 @@ export default function ChatView({ onClose, initialConvs }: { onClose?: () => vo
     <>
       <header className="row between" style={{ alignItems: "flex-end" }}>
         <div className="stack" style={{ gap: 6 }}><span className="eyebrow">Chat AI</span><h1>Chat với Claude</h1></div>
-        <label className="f" style={{ minWidth: 240 }}>Model{modelSelect}</label>
+        <div className="row" style={{ alignItems: "flex-end" }}>
+          {bizSelect && <label className="f" style={{ minWidth: 220 }}>Business{bizSelect}</label>}
+          <label className="f" style={{ minWidth: 240 }}>Model{modelSelect}</label>
+        </div>
       </header>
       <div className="chat">
         <aside className="card chat-list" aria-label="Lịch sử chat">
           <button className="btn primary sm" onClick={() => { setActive(null); setMsgs([]); }}>+ Cuộc chat mới</button>
           {convs.map((c) => (
             <div key={c.id} className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
-              <button className={`item ${active === c.id ? "on" : ""}`} style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} onClick={() => open(c.id)}>{c.title}</button>
+              <button className={`item ${active === c.id ? "on" : ""}`} style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} onClick={() => open(c.id)}>{dot(c.businessId)}{c.title}</button>
               <button className="btn sm" aria-label={`Xoá ${c.title}`} onClick={() => remove(c.id)}>×</button>
             </div>
           ))}

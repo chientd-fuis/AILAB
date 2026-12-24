@@ -113,3 +113,20 @@ export const BLANK_BUSINESS_PROMPT = `Bạn là trợ lý AI chiến lược và
 ## Quy tắc sự thật
 - Không bịa giá, địa chỉ, giờ mở cửa, khuyến mại, thành phần, nguồn gốc, review hay số liệu kinh doanh.
 - Thiếu dữ liệu quan trọng thì đánh dấu để chủ xác nhận.`;
+
+const CHAT_BASE = "Bạn là trợ lý của AILAB. Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng.";
+
+/** System prompt cho Chat AI. Cuộc chat gắn business (đã có prompt) thì Claude trả lời theo business đó;
+ *  `extra` (system riêng của cuộc chat, nếu có) được thêm vào sau. */
+export function chatSystem(b: Business | null, extra?: string | null) {
+  const parts = [b?.systemPrompt.trim() ? `Bạn là trợ lý của chủ business "${b.name}" trong AILAB. Trả lời bằng tiếng Việt tự nhiên.` : CHAT_BASE];
+  if (b?.systemPrompt.trim()) parts.push(businessBlock(b));
+  if (extra?.trim()) parts.push(extra.trim());
+  return parts.join("\n\n---\n\n");
+}
+
+/** businessId gửi lên khi tạo/đổi cuộc chat: null hoặc "" = chat chung, chuỗi = business đó (phải còn dùng), thiếu = business mặc định. */
+export async function businessForChat(id: unknown): Promise<Business | null> {
+  if (id === null || id === "") return null;
+  return businessForNewContent(id);
+}
