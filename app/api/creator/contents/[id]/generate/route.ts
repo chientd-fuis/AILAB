@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { requireAuth } from "@/lib/auth/session";
 import { getContent, LOCKED } from "@/lib/creator/access";
 import { buildSystem, buildUserMessage, fillPrompt, getSkill } from "@/lib/creator/ai";
+import { getBusiness } from "@/lib/creator/business";
 import { completeClaude } from "@/lib/ai/claude";
 import { isModel } from "@/lib/defaults";
 import { body, HttpError, route } from "@/lib/http";
@@ -22,7 +23,7 @@ export const POST = route<{ params: Promise<{ id: string }> }>(async (req, { par
   if (!tpl) throw new HttpError(400, "Bài không còn mẫu để tạo");
   const model = isModel(b.model) ? b.model : tpl.model;
   const skill = await getSkill(tpl.skillId, tpl.skillVersion);
-  const system = await buildSystem(skill);
+  const system = await buildSystem(skill, undefined, await getBusiness(c.businessId));
   const files = await db.select().from(schema.assets).where(eq(schema.assets.contentId, c.id));
   const prompt = fillPrompt(tpl.prompt, c.inputs, tpl.platform);
 

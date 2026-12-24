@@ -6,12 +6,14 @@ import Markdown from "@/components/creator/Markdown";
 import MediaUploader, { type Asset } from "@/components/creator/MediaUploader";
 import PublishPanel from "@/components/creator/PublishPanel";
 import { PLATFORM_COLOR, SOURCE_LABEL, STATUS } from "@/components/creator/status";
+import { BizTag, type Biz } from "@/components/creator/BusinessBar";
 import { api, errMsg, fmtTime, fmtUsd } from "@/lib/client";
 import { MODELS } from "@/lib/defaults";
 
 type Version = { id: number; round: number; variant: number; body: string; source: "ai" | "manual" | "ai_edit"; parentId: number | null; model: string | null; skillVersion: number | null; costUsd: number | null; createdAt: string };
 export type Detail = {
   content: { id: string; title: string; status: string; platform: string; kind: string; inputs: Record<string, string>; brief: string | null; campaign: string | null; requester: string | null; currentVersionId: number | null; approvedVersionId: number | null; createdAt: string };
+  business: Biz | null;
   template: { id: string; name: string; fields: { key: string; label: string }[]; model: string } | null;
   versions: Version[];
   assets: Asset[];
@@ -21,7 +23,7 @@ export type Detail = {
 };
 
 /** Trang một bài. Dữ liệu ban đầu do server gửi kèm (initial), nên mở ra là thấy ngay, không chờ gọi API lần nữa. */
-export default function ContentView({ id, initial, me }: { id: string; initial: Detail; me: string }) {
+export default function ContentView({ id, initial, me, businesses }: { id: string; initial: Detail; me: string; businesses: Biz[] | null }) {
   const router = useRouter();
   const [d, setD] = useState<Detail | null>(initial);
   const [viewId, setViewId] = useState<number | null>(initial.content.currentVersionId);
@@ -86,6 +88,19 @@ export default function ContentView({ id, initial, me }: { id: string; initial: 
       <header className="row between" style={{ alignItems: "flex-end" }}>
         <div className="stack" style={{ gap: 6 }}>
           <Link href="/creator" className="eyebrow">← Thư viện content</Link>
+          {businesses && businesses.length > 0 ? (
+            <label className="row" style={{ gap: 8, fontSize: 13 }}>
+              <span className="muted">Business</span>
+              <select className="input" style={{ width: "auto", minHeight: 32, padding: "0 8px", fontSize: 13 }} value={d.business?.id ?? ""}
+                onChange={(e) => {
+                  const next = businesses.find((b) => b.id === e.target.value) ?? null;
+                  optimistic((x) => ({ ...x, business: next }), () => api(`/api/creator/contents/${id}`, { method: "PATCH", json: { businessId: next?.id ?? null } }));
+                }}>
+                <option value="">Chung (không gắn business)</option>
+                {businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+            </label>
+          ) : d.business && <BizTag biz={d.business} />}
           <h1>{c.title}</h1>
           <div className="row" style={{ fontSize: 13 }}>
             <span className="badge" style={{ color: st.color, borderColor: st.color }}>{st.label.toUpperCase()}</span>

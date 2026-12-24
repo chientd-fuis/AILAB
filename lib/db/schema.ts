@@ -239,6 +239,27 @@ export const skillLessons = pgTable("skill_lessons", {
   decidedAt: ts("decided_at"),
 });
 
+/** Tài liệu tham chiếu của một business (câu chuyện, sản phẩm, playbook…). use = đưa vào lời gọi AI. */
+export type BusinessDoc = { key: string; title: string; body: string; use: boolean };
+
+/** Business: không gian riêng trong AI Creator (Tiệm Bơ Sầu, Minh Anh, ý tưởng mới…).
+ *  systemPrompt thay cho "Giọng thương hiệu" chung khi AI viết bài cho business này. */
+export const businesses = pgTable("businesses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  color: text("color").notNull().default("#22e3ff"),
+  systemPrompt: text("system_prompt").notNull().default(""),
+  docs: jsonb("docs").$type<BusinessDoc[]>().notNull().default([]),
+  isDefault: boolean("is_default").notNull().default(false),
+  archived: boolean("archived").notNull().default(false),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+export type Business = typeof businesses.$inferSelect;
+
 export const creatorTemplates = pgTable("creator_templates", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
@@ -250,6 +271,7 @@ export const creatorTemplates = pgTable("creator_templates", {
   model: text("model").notNull(),
   skillId: uuid("skill_id").references(() => aiSkills.id, { onDelete: "set null" }),
   skillVersion: integer("skill_version"), // null = luôn dùng bản mới nhất
+  businessId: uuid("business_id").references(() => businesses.id, { onDelete: "set null" }), // null = dùng chung mọi business
   active: boolean("active").notNull().default(true),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -263,6 +285,7 @@ export const contents = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     title: text("title").notNull(),
     templateId: uuid("template_id").references(() => creatorTemplates.id, { onDelete: "set null" }),
+    businessId: uuid("business_id").references(() => businesses.id, { onDelete: "set null" }),
     kind: text("kind").notNull(),
     platform: text("platform").notNull(),
     status: text("status").$type<ContentStatus>().notNull().default("pending"),
@@ -276,7 +299,7 @@ export const contents = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("contents_status_idx").on(t.status)]
+  (t) => [index("contents_status_idx").on(t.status), index("contents_business_idx").on(t.businessId)]
 );
 
 export const contentVersions = pgTable(

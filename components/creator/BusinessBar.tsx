@@ -1,0 +1,53 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+export type Biz = { id: string; slug: string; name: string; description: string; color: string; isDefault: boolean };
+
+const KEY = "ailab:biz";
+
+/** Business đang chọn, nhớ trên máy này. "" = tất cả. Chưa chọn lần nào thì lấy business mặc định. */
+export function useCurrentBiz(list: Biz[]): [string, (id: string) => void] {
+  const fallback = list.find((b) => b.isDefault)?.id ?? "";
+  const [cur, setCur] = useState(fallback);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved !== null && (saved === "" || saved === "none" || list.some((b) => b.id === saved))) setCur(saved);
+    } catch {}
+  }, [list]);
+  const set = (id: string) => {
+    setCur(id);
+    try { localStorage.setItem(KEY, id); } catch {}
+  };
+  return [cur, set];
+}
+
+/** Dải chọn business ở đầu AI Creator: mỗi business là một không gian riêng. */
+export default function BusinessBar({ list, current, onChange, owner }: { list: Biz[]; current: string; onChange: (id: string) => void; owner: boolean }) {
+  if (!list.length) {
+    return owner ? (
+      <div className="card row between" style={{ padding: "12px 16px" }}>
+        <span className="muted">Chưa có business nào. Tạo business để mỗi thương hiệu có không gian và giọng AI riêng.</span>
+        <Link className="btn sm primary" href="/creator/businesses">Tạo business</Link>
+      </div>
+    ) : null;
+  }
+  return (
+    <nav className="biz-bar" aria-label="Chọn business">
+      {list.map((b) => (
+        <button key={b.id} className={`biz ${current === b.id ? "on" : ""}`} style={{ "--biz": b.color } as React.CSSProperties} aria-pressed={current === b.id} onClick={() => onChange(b.id)} title={b.description || b.name}>
+          <i aria-hidden="true" />{b.name}{b.isDefault && <span className="sub">chính</span>}
+        </button>
+      ))}
+      <button className={`biz ${current === "" ? "on" : ""}`} aria-pressed={current === ""} onClick={() => onChange("")}>Tất cả</button>
+      {owner && <Link className="biz add" href="/creator/businesses">+ Business / quản lý</Link>}
+    </nav>
+  );
+}
+
+/** Nhãn nhỏ tên business trên thẻ bài. */
+export function BizTag({ biz }: { biz: Biz | null | undefined }) {
+  if (!biz) return <span className="biz-tag" style={{ "--biz": "#9db3d6" } as React.CSSProperties}>Chung</span>;
+  return <span className="biz-tag" style={{ "--biz": biz.color } as React.CSSProperties}>{biz.name}</span>;
+}

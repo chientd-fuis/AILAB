@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "business:import": "tsx scripts/import-business.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

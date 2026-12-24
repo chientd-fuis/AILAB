@@ -6,14 +6,16 @@ import { api, errMsg, fmtUsd } from "@/lib/client";
 import { MODELS } from "@/lib/defaults";
 
 type Field = { key: string; label: string; type: "text" | "textarea" | "select" | "number"; options?: string[]; required?: boolean; placeholder?: string };
-type Tpl = { id?: string; name: string; kind: "video_script" | "social_post"; platform: string; description: string; fields: Field[]; prompt: string; model: string; skillId: string | null; skillVersion: number | null; active: boolean };
+type Tpl = { id?: string; name: string; kind: "video_script" | "social_post"; platform: string; description: string; fields: Field[]; prompt: string; model: string; skillId: string | null; skillVersion: number | null; businessId: string | null; active: boolean };
+type Biz = { id: string; name: string; color: string };
 type Skill = { id: string; name: string; version: number; area: string };
 
-const EMPTY: Tpl = { name: "", kind: "video_script", platform: "TikTok", description: "", fields: [{ key: "topic", label: "Chủ đề", type: "text", required: true }], prompt: "Viết nội dung {{platform}} về chủ đề: {{topic}}.", model: "claude-sonnet-5-5", skillId: null, skillVersion: null, active: true };
+const EMPTY: Tpl = { name: "", kind: "video_script", platform: "TikTok", description: "", fields: [{ key: "topic", label: "Chủ đề", type: "text", required: true }], prompt: "Viết nội dung {{platform}} về chủ đề: {{topic}}.", model: "claude-sonnet-5-5", skillId: null, skillVersion: null, businessId: null, active: true };
 
 export default function TemplatesManager() {
   const [list, setList] = useState<Tpl[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [bizs, setBizs] = useState<Biz[]>([]);
   const [t, setT] = useState<Tpl | null>(null);
   const [testInputs, setTestInputs] = useState<Record<string, string>>({});
   const [test, setTest] = useState<{ text: string; costUsd: number } | null>(null);
@@ -22,8 +24,8 @@ export default function TemplatesManager() {
   const [busy, setBusy] = useState(false);
 
   async function load() {
-    const [a, s] = await Promise.all([api("/api/creator/templates?all=1"), api("/api/creator/skills")]);
-    setList(a.templates); setSkills(s.skills.filter((x: Skill) => x.area !== "code"));
+    const [a, s, b] = await Promise.all([api("/api/creator/templates?all=1"), api("/api/creator/skills"), api("/api/creator/businesses")]);
+    setList(a.templates); setSkills(s.skills.filter((x: Skill) => x.area !== "code")); setBizs(b.businesses);
   }
   useEffect(() => { load().catch((e) => setErr(errMsg(e))); }, []);
 
@@ -59,7 +61,7 @@ export default function TemplatesManager() {
         <aside className="side card" style={{ gap: 8 }}>
           {list.map((x) => (
             <button key={x.id} className={`tpl ${t?.id === x.id ? "on" : ""}`} onClick={() => { setT(x); setTest(null); setTestInputs({}); setMsg(""); }}>
-              <span className="mono" style={{ fontSize: 11, color: "var(--muted)" }}>{x.platform.toUpperCase()}{x.active ? "" : " · ĐANG ẨN"}</span>
+              <span className="mono" style={{ fontSize: 11, color: "var(--muted)" }}>{x.platform.toUpperCase()}{x.active ? "" : " · ĐANG ẨN"} · {bizs.find((z) => z.id === x.businessId)?.name.toUpperCase() ?? "DÙNG CHUNG"}</span>
               <b>{x.name}</b>
             </button>
           ))}
@@ -73,6 +75,7 @@ export default function TemplatesManager() {
                 <label className="f">Loại<select className="input" value={t.kind} onChange={(e) => setT({ ...t, kind: e.target.value as Tpl["kind"] })}><option value="video_script">Kịch bản video</option><option value="social_post">Bài social</option></select></label>
                 <label className="f">Nền tảng<select className="input" value={t.platform} onChange={(e) => setT({ ...t, platform: e.target.value })}>{["TikTok", "Facebook", "Instagram", "YouTube"].map((p) => <option key={p}>{p}</option>)}</select></label>
                 <label className="f">Model<select className="input" value={t.model} onChange={(e) => setT({ ...t, model: e.target.value })}>{MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
+                <label className="f">Business<select className="input" value={t.businessId ?? ""} onChange={(e) => setT({ ...t, businessId: e.target.value || null })}><option value="">Dùng chung mọi business</option>{bizs.map((z) => <option key={z.id} value={z.id}>Chỉ {z.name}</option>)}</select></label>
                 <label className="f">AI Skill<select className="input" value={t.skillId ?? ""} onChange={(e) => setT({ ...t, skillId: e.target.value || null, skillVersion: null })}><option value="">— Không dùng —</option>{skills.map((s) => <option key={s.id} value={s.id}>{s.name} (v{s.version})</option>)}</select></label>
                 <label className="f">Phiên bản skill
                   <input className="input" type="number" min={1} placeholder="Trống = luôn dùng bản mới nhất" value={t.skillVersion ?? ""} onChange={(e) => setT({ ...t, skillVersion: e.target.value ? Number(e.target.value) : null })} />

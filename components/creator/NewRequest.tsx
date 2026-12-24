@@ -3,15 +3,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import MediaUploader, { type Asset } from "@/components/creator/MediaUploader";
+import { type Biz, useCurrentBiz } from "@/components/creator/BusinessBar";
 import { api, errMsg } from "@/lib/client";
 
 type Field = { key: string; label: string; type: "text" | "textarea" | "select" | "number"; options?: string[]; required?: boolean; placeholder?: string };
-export type Tpl = { id: string; name: string; kind: string; platform: string; description: string; fields: Field[] };
+export type Tpl = { id: string; name: string; kind: string; platform: string; description: string; fields: Field[]; businessId: string | null };
 
 /** Form tạo yêu cầu bài mới. Danh sách mẫu do server gửi kèm. */
-export default function NewRequest({ templates }: { templates: Tpl[] }) {
+export default function NewRequest({ templates, businesses }: { templates: Tpl[]; businesses: Biz[] }) {
   const router = useRouter();
-  const tpls = templates;
+  const [picked, setBiz] = useCurrentBiz(businesses);
+  // "Tất cả" ở Thư viện không phải một business: tạo bài thì dùng business mặc định
+  const biz = businesses.some((b) => b.id === picked) ? picked : (businesses.find((b) => b.isDefault)?.id ?? "");
+  const cur = businesses.find((b) => b.id === biz);
+  // Mẫu dùng chung + mẫu riêng của business đang chọn
+  const tpls = templates.filter((t) => !t.businessId || t.businessId === biz);
   const [tpl, setTpl] = useState<Tpl | null>(null);
   const [title, setTitle] = useState("");
   const [inputs, setInputs] = useState<Record<string, string>>({});
@@ -32,7 +38,7 @@ export default function NewRequest({ templates }: { templates: Tpl[] }) {
     if (!tpl) return;
     setBusy(true); setErr("");
     try {
-      const r = await api("/api/creator/contents", { method: "POST", json: { templateId: tpl.id, title, inputs, brief, campaign, assetIds: assets.map((a) => a.id) } });
+      const r = await api("/api/creator/contents", { method: "POST", json: { templateId: tpl.id, businessId: biz || undefined, title, inputs, brief, campaign, assetIds: assets.map((a) => a.id) } });
       router.push(`/creator/${r.content.id}`);
     } catch (e) { setErr(errMsg(e)); setBusy(false); }
   }
@@ -41,8 +47,22 @@ export default function NewRequest({ templates }: { templates: Tpl[] }) {
     <>
       <header className="stack" style={{ gap: 6 }}>
         <Link href="/creator" className="eyebrow">← Thư viện content</Link>
-        <h1>Tạo yêu cầu nội dung</h1>
+        <h1>Tạo yêu cầu nội dung{cur ? ` · ${cur.name}` : ""}</h1>
       </header>
+      {businesses.length > 0 && (
+        <section className="card">
+          <h2>Cho business nào?</h2>
+          <div className="biz-bar" role="group" aria-label="Chọn business">
+            {businesses.map((b) => (
+              <button key={b.id} type="button" className={`biz ${biz === b.id ? "on" : ""}`} style={{ "--biz": b.color } as React.CSSProperties} aria-pressed={biz === b.id}
+                onClick={() => { setBiz(b.id); if (tpl?.businessId && tpl.businessId !== b.id) setTpl(null); }}>
+                <i aria-hidden="true" />{b.name}
+              </button>
+            ))}
+          </div>
+          {cur?.description && <span className="muted" style={{ fontSize: 13 }}>{cur.description}</span>}
+        </section>
+      )}
       <section className="card">
         <h2>1. Chọn mẫu</h2>
         <div className="tpl-grid">

@@ -15,7 +15,7 @@ export const GET = route(async (req) => {
     .where(all ? undefined : eq(schema.creatorTemplates.active, true))
     .orderBy(asc(schema.creatorTemplates.createdAt));
   return {
-    templates: rows.map((t) => (user.role === "owner" ? t : { id: t.id, name: t.name, kind: t.kind, platform: t.platform, description: t.description, fields: t.fields })),
+    templates: rows.map((t) => (user.role === "owner" ? t : { id: t.id, name: t.name, kind: t.kind, platform: t.platform, description: t.description, fields: t.fields, businessId: t.businessId })),
   };
 });
 

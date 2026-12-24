@@ -337,3 +337,12 @@ table.t td { padding: 10px 8px; border-bottom: 1px solid rgba(36,71,138,.6); ver
 @keyframes sk { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Business trong AI Creator (components/creator/BusinessBar.tsx) */
+.biz-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.biz { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border-2); background: rgba(12,34,82,.6); color: var(--text-2); font: 600 14px var(--head); }
+.biz i { width: 10px; height: 10px; border-radius: 50%; background: var(--biz, var(--accent)); }
+.biz .sub { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.biz.on { border-color: var(--biz, var(--accent)); background: color-mix(in srgb, var(--biz, var(--accent)) 16%, transparent); color: var(--text); }
+.biz.add { font: 500 13px var(--sans); color: var(--accent-2); border-style: dashed; }
+.biz-tag { align-self: flex-start; font: 500 11px var(--mono); padding: 1px 8px; border-radius: 5px; border: 1px solid var(--biz); color: var(--biz); }

@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { requireAuth } from "@/lib/auth/session";
 import { assertCanAiEdit, getContent, LOCKED } from "@/lib/creator/access";
 import { buildSystem, getSkill } from "@/lib/creator/ai";
+import { getBusiness } from "@/lib/creator/business";
 import { completeClaude } from "@/lib/ai/claude";
 import { body, HttpError, route, str } from "@/lib/http";
 
@@ -27,7 +28,8 @@ export const POST = route<{ params: Promise<{ id: string }> }>(async (req, { par
   const skill = await getSkill(tpl?.skillId ?? null, tpl?.skillVersion);
   const system = await buildSystem(
     skill,
-    "Bạn đang chỉnh sửa một bài có sẵn theo yêu cầu. Trả về TOÀN BỘ bài sau khi sửa, giữ nguyên định dạng Markdown và các phần không liên quan. Không thêm lời giải thích."
+    "Bạn đang chỉnh sửa một bài có sẵn theo yêu cầu. Trả về TOÀN BỘ bài sau khi sửa, giữ nguyên định dạng Markdown và các phần không liên quan. Không thêm lời giải thích.",
+    await getBusiness(c.businessId)
   );
   const sel = typeof b.selection === "string" && b.selection.trim() ? `\n\nChỉ sửa đoạn này (giữ nguyên phần còn lại):\n<doan_can_sua>\n${b.selection.slice(0, 3000)}\n</doan_can_sua>` : "";
   const model = tpl?.model ?? "claude-sonnet-5-5";

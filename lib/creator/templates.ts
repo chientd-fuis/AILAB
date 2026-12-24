@@ -47,6 +47,7 @@ export function cleanTemplate(b: any) {
     model: isModel(b?.model) ? b.model : "claude-sonnet-5-5",
     skillId: typeof b?.skillId === "string" && b.skillId ? b.skillId : null,
     skillVersion: b?.skillVersion ? Math.max(1, Math.round(Number(b.skillVersion))) : null,
+    businessId: typeof b?.businessId === "string" && b.businessId ? b.businessId : null,
     active: b?.active !== false,
   };
 }

@@ -7,6 +7,7 @@ import { audit } from "@/lib/audit";
 import { requireAuth } from "@/lib/auth/session";
 import { getContent } from "@/lib/creator/access";
 import { contentDetail } from "@/lib/creator/detail";
+import { businessForNewContent } from "@/lib/creator/business";
 import { body, route } from "@/lib/http";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -19,13 +20,16 @@ export const GET = route<Ctx>(async (_req, { params }) => {
 export const PATCH = route<Ctx>(async (req, { params }) => {
   const { user } = await requireAuth({ owner: true });
   const c = await getContent((await params).id);
-  const b = await body<{ title?: string; campaign?: string; brief?: string }>(req);
+  const b = await body<{ title?: string; campaign?: string; brief?: string; businessId?: string | null }>(req);
+  // Chuyển bài sang business khác ("" hoặc null = bỏ gắn business)
+  const biz = b.businessId === undefined ? undefined : b.businessId ? await businessForNewContent(b.businessId) : null;
   await db
     .update(schema.contents)
     .set({
       ...(typeof b.title === "string" && b.title.trim() ? { title: b.title.trim().slice(0, 160) } : {}),
       ...(typeof b.campaign === "string" ? { campaign: b.campaign.trim().slice(0, 80) || null } : {}),
       ...(typeof b.brief === "string" ? { brief: b.brief.slice(0, 4000) } : {}),
+      ...(biz !== undefined ? { businessId: biz?.id ?? null } : {}),
       updatedAt: new Date(),
     })
     .where(eq(schema.contents.id, c.id));
